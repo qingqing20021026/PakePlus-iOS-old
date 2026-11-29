@@ -161,14 +161,14 @@
         }
     },
     "ios": {
-        "name": "iOS 打包",
-        "showName": "iOS",
+        "name": "gemin",
+        "showName": "Gemini",
         "version": "1.1.1",
-        "webUrl": "https://qingqing20021026.github.io/PakePlus-iOS/pack.html",
+        "webUrl": "https://gemini.google.com/app",
         "id": "com.qing.app",
         "icon": "./app-icon.png",
-        "desc": "Package for personal use only, please do not use for commercial purposesÃ¯Â¼ÂÃ¦ÂÂÃ¥ÂÂÃ¤Â»ÂÃ©ÂÂÃ¤Â¸ÂªÃ¤ÂºÂºÃ¤Â½Â¿Ã§ÂÂ¨Ã¯Â¼ÂÃ¨Â¯Â·Ã¥ÂÂ¿Ã¤Â¼Â Ã¦ÂÂ­Ã¦ÂÂÃ¥ÂÂÃ¤Â¸ÂÃ§ÂÂ¨Ã©ÂÂÃ¯Â¼Â",
-        "pubBody": "Package for personal use only, please do not use for commercial purposesÃ¯Â¼ÂÃ¦ÂÂÃ¥ÂÂÃ¤Â»ÂÃ©ÂÂÃ¤Â¸ÂªÃ¤ÂºÂºÃ¤Â½Â¿Ã§ÂÂ¨Ã¯Â¼ÂÃ¨Â¯Â·Ã¥ÂÂ¿Ã¤Â¼Â Ã¦ÂÂ­Ã¦ÂÂÃ¥ÂÂÃ¤Â¸ÂÃ§ÂÂ¨Ã©ÂÂÃ¯Â¼Â",
+        "desc": "Package for personal use only, please do not use for commercial purposesÃÂ¯ÃÂ¼ÃÂÃÂ¦ÃÂÃÂÃÂ¥ÃÂÃÂÃÂ¤ÃÂ»ÃÂÃÂ©ÃÂÃÂÃÂ¤ÃÂ¸ÃÂªÃÂ¤ÃÂºÃÂºÃÂ¤ÃÂ½ÃÂ¿ÃÂ§ÃÂÃÂ¨ÃÂ¯ÃÂ¼ÃÂÃÂ¨ÃÂ¯ÃÂ·ÃÂ¥ÃÂÃÂ¿ÃÂ¤ÃÂ¼ÃÂ ÃÂ¦ÃÂÃÂ­ÃÂ¦ÃÂÃÂÃÂ¥ÃÂÃÂÃÂ¤ÃÂ¸ÃÂÃÂ§ÃÂÃÂ¨ÃÂ©ÃÂÃÂÃÂ¯ÃÂ¼ÃÂ",
+        "pubBody": "Package for personal use only, please do not use for commercial purposesÃÂ¯ÃÂ¼ÃÂÃÂ¦ÃÂÃÂÃÂ¥ÃÂÃÂÃÂ¤ÃÂ»ÃÂÃÂ©ÃÂÃÂÃÂ¤ÃÂ¸ÃÂªÃÂ¤ÃÂºÃÂºÃÂ¤ÃÂ½ÃÂ¿ÃÂ§ÃÂÃÂ¨ÃÂ¯ÃÂ¼ÃÂÃÂ¨ÃÂ¯ÃÂ·ÃÂ¥ÃÂÃÂ¿ÃÂ¤ÃÂ¼ÃÂ ÃÂ¦ÃÂÃÂ­ÃÂ¦ÃÂÃÂÃÂ¥ÃÂÃÂÃÂ¤ÃÂ¸ÃÂÃÂ§ÃÂÃÂ¨ÃÂ©ÃÂÃÂÃÂ¯ÃÂ¼ÃÂ",
         "isHtml": false,
         "debug": false,
         "safeArea": "all"
@@ -185,8 +185,8 @@
         "rounded": true,
         "copyTo": "./app/src/main/res",
         "androidResDir": "./app/src/main/res",
-        "desc": "Package for personal use only, please do not use for commercial purposesÃ¯Â¼ÂÃ¦ÂÂÃ¥ÂÂÃ¤Â»ÂÃ©ÂÂÃ¤Â¸ÂªÃ¤ÂºÂºÃ¤Â½Â¿Ã§ÂÂ¨Ã¯Â¼ÂÃ¨Â¯Â·Ã¥ÂÂ¿Ã¤Â¼Â Ã¦ÂÂ­Ã¦ÂÂÃ¥ÂÂÃ¤Â¸ÂÃ§ÂÂ¨Ã©ÂÂÃ¯Â¼Â",
-        "pubBody": "Package for personal use only, please do not use for commercial purposesÃ¯Â¼ÂÃ¦ÂÂÃ¥ÂÂÃ¤Â»ÂÃ©ÂÂÃ¤Â¸ÂªÃ¤ÂºÂºÃ¤Â½Â¿Ã§ÂÂ¨Ã¯Â¼ÂÃ¨Â¯Â·Ã¥ÂÂ¿Ã¤Â¼Â Ã¦ÂÂ­Ã¦ÂÂÃ¥ÂÂÃ¤Â¸ÂÃ§ÂÂ¨Ã©ÂÂÃ¯Â¼Â",
+        "desc": "Package for personal use only, please do not use for commercial purposesÃÂ¯ÃÂ¼ÃÂÃÂ¦ÃÂÃÂÃÂ¥ÃÂÃÂÃÂ¤ÃÂ»ÃÂÃÂ©ÃÂÃÂÃÂ¤ÃÂ¸ÃÂªÃÂ¤ÃÂºÃÂºÃÂ¤ÃÂ½ÃÂ¿ÃÂ§ÃÂÃÂ¨ÃÂ¯ÃÂ¼ÃÂÃÂ¨ÃÂ¯ÃÂ·ÃÂ¥ÃÂÃÂ¿ÃÂ¤ÃÂ¼ÃÂ ÃÂ¦ÃÂÃÂ­ÃÂ¦ÃÂÃÂÃÂ¥ÃÂÃÂÃÂ¤ÃÂ¸ÃÂÃÂ§ÃÂÃÂ¨ÃÂ©ÃÂÃÂÃÂ¯ÃÂ¼ÃÂ",
+        "pubBody": "Package for personal use only, please do not use for commercial purposesÃÂ¯ÃÂ¼ÃÂÃÂ¦ÃÂÃÂÃÂ¥ÃÂÃÂÃÂ¤ÃÂ»ÃÂÃÂ©ÃÂÃÂÃÂ¤ÃÂ¸ÃÂªÃÂ¤ÃÂºÃÂºÃÂ¤ÃÂ½ÃÂ¿ÃÂ§ÃÂÃÂ¨ÃÂ¯ÃÂ¼ÃÂÃÂ¨ÃÂ¯ÃÂ·ÃÂ¥ÃÂÃÂ¿ÃÂ¤ÃÂ¼ÃÂ ÃÂ¦ÃÂÃÂ­ÃÂ¦ÃÂÃÂÃÂ¥ÃÂÃÂÃÂ¤ÃÂ¸ÃÂÃÂ§ÃÂÃÂ¨ÃÂ©ÃÂÃÂÃÂ¯ÃÂ¼ÃÂ",
         "isHtml": false,
         "debug": false,
         "safeArea": "all"

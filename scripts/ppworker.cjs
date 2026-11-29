@@ -9,7 +9,7 @@ const DEFAULT_PERMS = {
   internet: true, download: true, location: false, camera: false,
   microphone: false, photos: false, storage: false, notification: false,
   contacts: false, calendar: false, bluetooth: false, sensors: false,
-  phone: false, backgroundAudio: false, overlay: false,
+  phone: false, backgroundAudio: false, overlay: false, disableCache: false,
 }
 
 // 统一权限 -> Info.plist 用途描述键
@@ -32,6 +32,7 @@ function resolvePerms(sectionPerm, phone) {
     if (!sectionPerm || !('location' in sectionPerm)) p.location = !!phone.position
     if (!sectionPerm || !('phone' in sectionPerm)) p.phone = !!phone.callPhone
     if (!sectionPerm || !('backgroundAudio' in sectionPerm)) p.backgroundAudio = !!phone.backgroundPlay
+    p.disableCache = !!(sectionPerm && sectionPerm.disableCache) || !!phone.clearCache
   }
   return p
 }
@@ -346,6 +347,8 @@ const updateInfoPlist = async (
     }
     // 按权限开关增删用途描述 / 后台模式
     if (perms) applyPlistPermissions(infoPlistData, perms)
+    // 禁用缓存：写入 Info.plist，原生 WKWebView 读取后使用非持久化数据存储
+    infoPlistData.DISABLECACHE = !!(perms && perms.disableCache)
     // log
     console.log('new infoPlist: ', infoPlistData)
     fs.writeFileSync(infoPlistPath, plist.build(infoPlistData))

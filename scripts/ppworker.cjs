@@ -4,6 +4,61 @@ const plist = require('plist')
 const path = require('path')
 const ppconfig = require('./ppconfig.json')
 
+// 统一权限默认值
+const DEFAULT_PERMS = {
+  internet: true, download: true, location: false, camera: false,
+  microphone: false, photos: false, storage: false, notification: false,
+  contacts: false, calendar: false, bluetooth: false, sensors: false,
+  phone: false, backgroundAudio: false, overlay: false,
+}
+
+// 统一权限 -> Info.plist 用途描述键
+const PERM_PLIST = {
+  location: ['NSLocationWhenInUseUsageDescription', '需要使用定位功能'],
+  camera: ['NSCameraUsageDescription', '需要使用摄像头'],
+  microphone: ['NSMicrophoneUsageDescription', '需要使用麦克风'],
+  photos: ['NSPhotoLibraryUsageDescription', '需要访问相册'],
+  contacts: ['NSContactsUsageDescription', '需要访问通讯录'],
+  calendar: ['NSCalendarsUsageDescription', '需要访问日历'],
+  bluetooth: ['NSBluetoothAlwaysUsageDescription', '需要使用蓝牙'],
+  sensors: ['NSMotionUsageDescription', '需要使用运动传感器'],
+}
+
+function resolvePerms(sectionPerm, phone) {
+  const p = Object.assign({}, DEFAULT_PERMS, sectionPerm || {})
+  if (phone) {
+    if (!sectionPerm || !('camera' in sectionPerm)) p.camera = !!phone.camera
+    if (!sectionPerm || !('microphone' in sectionPerm)) p.microphone = !!phone.microphone
+    if (!sectionPerm || !('location' in sectionPerm)) p.location = !!phone.position
+    if (!sectionPerm || !('phone' in sectionPerm)) p.phone = !!phone.callPhone
+    if (!sectionPerm || !('backgroundAudio' in sectionPerm)) p.backgroundAudio = !!phone.backgroundPlay
+  }
+  return p
+}
+
+// 按权限开关增删 Info.plist 用途描述与后台模式
+function applyPlistPermissions(infoPlistData, perms) {
+  Object.keys(PERM_PLIST).forEach((key) => {
+    const [plistKey, defaultDesc] = PERM_PLIST[key]
+    if (perms[key]) {
+      if (!infoPlistData[plistKey]) infoPlistData[plistKey] = defaultDesc
+    } else {
+      delete infoPlistData[plistKey]
+    }
+  })
+  // 后台音频
+  if (perms.backgroundAudio) {
+    if (!Array.isArray(infoPlistData.UIBackgroundModes) || !infoPlistData.UIBackgroundModes.includes('audio')) {
+      infoPlistData.UIBackgroundModes = Array.isArray(infoPlistData.UIBackgroundModes) ? infoPlistData.UIBackgroundModes : []
+      infoPlistData.UIBackgroundModes.push('audio')
+    }
+  } else {
+    if (Array.isArray(infoPlistData.UIBackgroundModes)) {
+      infoPlistData.UIBackgroundModes = infoPlistData.UIBackgroundModes.filter((m) => m !== 'audio')
+    }
+  }
+}
+
 const updateAppName = async (appName) => {
     // workerflow build app showName
     try {
@@ -212,7 +267,8 @@ const updateInfoPlist = async (
     userAgent,
     launchImage,
     screenOn,
-    startMethod
+    startMethod,
+    perms
 ) => {
     const infoPlistPath = path.join(__dirname, '../PakePlus/Info.plist')
     const infoPlist = fs.readFileSync(infoPlistPath, 'utf8')
@@ -288,6 +344,8 @@ const updateInfoPlist = async (
     } else {
         infoPlistData.SCREENON = false
     }
+    // 按权限开关增删用途描述 / 后台模式
+    if (perms) applyPlistPermissions(infoPlistData, perms)
     // log
     console.log('new infoPlist: ', infoPlistData)
     fs.writeFileSync(infoPlistPath, plist.build(infoPlistData))
@@ -320,7 +378,11 @@ const main = async () => {
         debug,
         safeArea,
         isHtml,
+        permissions: sectionPerm,
     } = ppconfig.ios
+
+    const perms = resolvePerms(sectionPerm, ppconfig.phone)
+    console.log('✅ Resolved permissions:', JSON.stringify(perms))
 
     // Update app name if provided
     // await updateAppName(showName)
@@ -361,7 +423,8 @@ const main = async () => {
         userAgent,
         launchImage,
         screenOn,
-        startMethod
+        startMethod,
+        perms
     )
     // success
     console.log('✅ Worker Success')

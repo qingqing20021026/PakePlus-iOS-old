@@ -159,7 +159,7 @@
             "setSupportZoom": false,
             "clearCache": false
         },
-        "clearCache": true
+        "clearCache": false
     },
     "ios": {
         "name": "myapp3",
@@ -189,7 +189,7 @@
             "phone": false,
             "backgroundAudio": false,
             "overlay": true,
-            "disableCache": true
+            "disableCache": false
         },
         "externalLink": "app",
         "lock": {

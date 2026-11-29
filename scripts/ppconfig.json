@@ -161,16 +161,16 @@
         }
     },
     "ios": {
-        "name": "nodeseek",
-        "showName": "v2ex论坛",
-        "version": "1.1.1",
-        "webUrl": "https://www.v2ex.com/",
-        "id": "com.v2ex.2",
+        "name": "iOS 打包",
+        "showName": "打包 iOS 工具",
+        "version": "",
+        "webUrl": "https://qingqing20021026.github.io/PakePlus-iOS/pack.html",
+        "id": "com.iOS.qqq",
         "icon": "./app-icon.png",
-        "desc": "Package for personal use only, please do not use for commercial purposes（打包仅限个人使用，请勿传播或商业用途）",
-        "pubBody": "Package for personal use only, please do not use for commercial purposes（打包仅限个人使用，请勿传播或商业用途）",
+        "desc": "Package for personal use only, please do not use for commercial purposesï¼æåä»éä¸ªäººä½¿ç¨ï¼è¯·å¿ä¼ æ­æåä¸ç¨éï¼",
+        "pubBody": "Package for personal use only, please do not use for commercial purposesï¼æåä»éä¸ªäººä½¿ç¨ï¼è¯·å¿ä¼ æ­æåä¸ç¨éï¼",
         "isHtml": false,
-        "debug": true,
+        "debug": false,
         "safeArea": "all"
     },
     "android": {
@@ -185,8 +185,8 @@
         "rounded": true,
         "copyTo": "./app/src/main/res",
         "androidResDir": "./app/src/main/res",
-        "desc": "Package for personal use only, please do not use for commercial purposes（打包仅限个人使用，请勿传播或商业用途）",
-        "pubBody": "Package for personal use only, please do not use for commercial purposes（打包仅限个人使用，请勿传播或商业用途）",
+        "desc": "Package for personal use only, please do not use for commercial purposesï¼æåä»éä¸ªäººä½¿ç¨ï¼è¯·å¿ä¼ æ­æåä¸ç¨éï¼",
+        "pubBody": "Package for personal use only, please do not use for commercial purposesï¼æåä»éä¸ªäººä½¿ç¨ï¼è¯·å¿ä¼ æ­æåä¸ç¨éï¼",
         "isHtml": false,
         "debug": false,
         "safeArea": "all"

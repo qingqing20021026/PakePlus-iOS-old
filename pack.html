@@ -60,10 +60,6 @@
   .opt-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
   .opt{border:1px solid var(--line);border-radius:12px;padding:11px;text-align:center;font-size:14px;background:#fafbfc}
   .opt.on{border-color:var(--blue);background:#eef5ff;color:var(--blue);font-weight:600}
-  .preview-wrap{border:1px solid var(--line);border-radius:13px;overflow:hidden;background:#fff}
-  #previewFrame{width:100%;height:300px;border:0;background:#fff;display:block}
-  .preview-bar{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 12px;border-top:1px solid var(--line)}
-  .preview-bar a{color:var(--blue);font-size:14px;text-decoration:none}
   .hidden{display:none !important}
   .file-row{display:flex;align-items:center;gap:10px;margin-top:8px}
   .file-row input[type=file]{flex:1;font-size:13px}
@@ -83,15 +79,11 @@
   </div>
 
   <div class="card">
-    <h2>实时预览 <span class="tag">打开所填网址</span></h2>
-    <div class="preview-wrap">
-      <iframe id="previewFrame" sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-downloads"
-        src="about:blank"></iframe>
-      <div class="preview-bar">
-        <a id="previewOpen" href="javascript:void(0)" target="_blank" rel="noopener">↗ 在新标签页打开真实网站</a>
-        <span class="hint" style="margin:0">部分网站禁止被内嵌，预览可能空白，请用新标签页打开</span>
-      </div>
+    <h2>测试网站 <span class="tag">在浏览器打开所填网址</span></h2>
+    <div class="row">
+      <button class="secondary" id="testOpen" type="button" style="flex:1">↗ 测试打开网站</button>
     </div>
+    <div class="hint" style="margin-top:8px">点按钮在默认浏览器新标签页打开，确认网址能正常访问；本工具不在页面内嵌预览。</div>
   </div>
 
   <div class="card">
@@ -230,6 +222,7 @@
         <input type="password" id="token" placeholder="ghp_ 开头的访问令牌" autocomplete="off">
       </div>
       <button class="secondary" id="toggleShow" type="button">显示</button>
+      <button class="primary" id="saveBtn" type="button">保存令牌</button>
     </div>
     <div class="switch">
       <input type="checkbox" id="saveToken"> <label for="saveToken" style="margin:0">记住令牌（存在本机）</label>
@@ -302,7 +295,8 @@ const PERMS = [
   ["sensors", "传感器", false],
   ["phone", "拨打电话", false],
   ["backgroundAudio", "后台音频", false],
-  ["overlay", "悬浮窗", false]
+  ["overlay", "悬浮窗", false],
+  ["disableCache", "禁用缓存", false]
 ];
 
 let settings = loadSettings();
@@ -443,7 +437,6 @@ function fillForm(){
   $("segDesktop").classList.toggle("on", platform === "desktop");
   $("desktopCard").classList.toggle("hidden", !isDesktop());
   if(settings.token){ $("token").value = settings.token; $("saveToken").checked = true; }
-  updatePreview();
 }
 
 function syncExtLink(){
@@ -453,18 +446,10 @@ function syncExtLink(){
   });
 }
 
-let previewTimer = null;
-function updatePreview(){
+function openTestSite(){
   const url = $("webUrl").value.trim();
-  const a = $("previewOpen");
-  if(/^https?:\/\//i.test(url)){
-    a.href = url;
-    clearTimeout(previewTimer);
-    previewTimer = setTimeout(() => { $("previewFrame").src = url; }, 400);
-  } else {
-    a.href = "javascript:void(0)";
-    $("previewFrame").src = "about:blank";
-  }
+  if(!/^https?:\/\//i.test(url)){ alert("请先填写以 http:// 或 https:// 开头的网址"); return; }
+  window.open(url, "_blank", "noopener");
 }
 
 async function api(method, url, token, body){
@@ -500,7 +485,7 @@ function switchPlatform(p){
 $("segIos").onclick = () => { if(platform !== "ios") switchPlatform("ios"); };
 $("segAndroid").onclick = () => { if(platform !== "android") switchPlatform("android"); };
 $("segDesktop").onclick = () => { if(platform !== "desktop") switchPlatform("desktop"); };
-$("webUrl").addEventListener("input", updatePreview);
+$("testOpen").onclick = openTestSite;
 
 document.querySelectorAll("#extLinkGrid .opt").forEach(el => {
   el.onclick = () => { extLink = el.dataset.v; syncExtLink(); };
@@ -518,6 +503,13 @@ $("toggleShow").onclick = () => {
   const show = t.type === "password";
   t.type = show ? "text" : "password";
   $("toggleShow").textContent = show ? "隐藏" : "显示";
+};
+
+$("saveBtn").onclick = () => {
+  settings.token = $("token").value.trim();
+  settings.owner = $("owner").value.trim();
+  if($("saveToken").checked){ persist(); } else { localStorage.removeItem(LS_KEY); }
+  log("令牌已保存到本机浏览器。");
 };
 
 let iconDataUrl = null;
@@ -549,7 +541,6 @@ $("readBtn").onclick = async () => {
     extLink = sec.externalLink || "app";
     syncExtLink();
     if(sec.window){ $("winWidth").value=sec.window.width||800; $("winHeight").value=sec.window.height||600; $("winResizable").checked=sec.window.resizable!==false; }
-    updatePreview();
     log("读取完成，已填充到表单。");
   }catch(e){ log("读取失败：" + e.message); }
 };
@@ -594,6 +585,7 @@ $("packBtn").onclick = async () => {
       ph.download = !!pm.download;
       ph.backgroundPlay = !!pm.backgroundAudio;
       ph.internet = pm.internet !== false;
+      ph.clearCache = !!pm.disableCache;
       const lk = section.lock;
       ph.startMethod = lk.enabled ? (lk.mode === "forever" ? "oncePwd" : "password") : "none";
       ph.startPwd = lk.password || "";

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#1f6feb">
-<title>远程打包（IPA / APK）</title>
+<title>远程打包（IPA / APK / 桌面端）</title>
 <style>
   :root{
     --bg:#f3f5f9; --card:#fff; --line:#e6e9ef; --txt:#161b22; --sub:#57606a;
@@ -41,14 +41,18 @@
   .hint{font-size:12px;color:var(--sub);line-height:1.6;margin-top:6px}
   .switch{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px}
   .status-pill{font-size:12px;padding:3px 10px;border-radius:999px;background:#eef1f5;color:var(--sub)}
-  .seg{display:flex;background:#eef1f5;border-radius:12px;padding:4px;gap:4px}
-  .seg button{flex:1;padding:10px;font-size:15px;background:transparent;color:var(--sub);border-radius:10px}
+  .seg{display:flex;background:#eef1f5;border-radius:12px;padding:4px;gap:4px;flex-wrap:wrap}
+  .seg button{flex:1;min-width:80px;padding:10px;font-size:15px;background:transparent;color:var(--sub);border-radius:10px}
   .seg button.on{background:#fff;color:var(--blue);box-shadow:0 1px 2px rgba(16,24,40,.12)}
   #iconPreview{width:56px;height:56px;border-radius:12px;border:1px solid var(--line);object-fit:cover;flex:none}
+  .targets{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+  .targets label{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--txt);margin:0}
+  .asset{padding:10px;border-top:1px dashed var(--line)}
+  .asset:first-of-type{border-top:0}
 </style>
 </head>
 <body>
-  <h1>📦 远程打包 <span class="status-pill">IPA / APK</span></h1>
+  <h1>📦 远程打包 <span class="status-pill">IPA / APK / 桌面端</span></h1>
 
   <!-- 平台选择 -->
   <div class="card">
@@ -56,6 +60,13 @@
     <div class="seg">
       <button type="button" id="segIos" class="on">iPhone（IPA）</button>
       <button type="button" id="segAndroid">安卓（APK）</button>
+      <button type="button" id="segDesktop">桌面端（Win/Mac）</button>
+    </div>
+    <div id="desktopTargets" class="targets" style="display:none">
+      <label><input type="checkbox" id="tWin" checked> Windows（x64）</label>
+      <label><input type="checkbox" id="tMacArm" checked> Mac（芯片 M 系列）</label>
+      <label><input type="checkbox" id="tMacX64"> Mac（Intel）</label>
+      <label><input type="checkbox" id="tLinux"> Linux（x64）</label>
     </div>
   </div>
 
@@ -135,19 +146,12 @@
   <div class="card">
     <h2>运行状态</h2>
     <div class="log" id="log">就绪。选择平台、填好令牌和参数后点「保存配置并打包」。</div>
-    <div class="result" id="result" style="display:none">
-      <div class="name" id="pkgName"></div>
-      <div class="size" id="pkgSize"></div>
-      <a class="link" id="pkgLink" target="_blank" rel="noopener"></a>
-      <div style="margin-top:8px;display:flex;gap:10px">
-        <button class="secondary" id="copyBtn" style="padding:9px 12px;font-size:14px">复制下载链接</button>
-      </div>
-    </div>
+    <div class="result" id="result" style="display:none"></div>
   </div>
 
   <div class="hint">
     说明：本工具通过 GitHub 官方接口改仓库配置、上传图标、触发云端编译。令牌只存在你手机浏览器里，不要分享给他人。
-    编译一般 2～5 分钟；IPA 用分享方式导入 TrollStore 安装；APK 下载后直接安装即可。
+    手机包编译一般 2～5 分钟；桌面端（Rust 编译）通常 10～20 分钟。IPA 导入 TrollStore 安装，APK 直接安装，桌面端下载对应系统安装包即可。
   </div>
 
 <script>
@@ -160,9 +164,18 @@ const BRANCH = "main";
 const API = "https://api.github.com";
 
 const PLATFORMS = {
-  ios:     { repo: "PakePlus-iOS",      section: "ios",     ext: ".ipa" },
-  android: { repo: "PakePlus-Android", section: "android", ext: ".apk" }
+  ios:     { repo: "PakePlus-iOS",      section: "ios",     ext: ".ipa",  kind: "mobile" },
+  android: { repo: "PakePlus-Android",  section: "android", ext: ".apk",  kind: "mobile" },
+  desktop: { repo: "PakePlus",          section: "desktop", ext: null,    kind: "desktop" }
 };
+
+// 桌面端勾选 -> 工作流 inputs
+const DESKTOP_INPUTS = [
+  ["tWin",    "build_windows_x86_64"],
+  ["tMacArm", "build_macos_aarch64"],
+  ["tMacX64", "build_macos_x86_64"],
+  ["tLinux",  "build_linux_x86_64"]
+];
 
 let settings = loadSettings();
 let platform = settings.platform || "ios";
@@ -178,6 +191,7 @@ function persist(){
 }
 
 function plat(){ return PLATFORMS[platform]; }
+function isDesktop(){ return plat().kind === "desktop"; }
 
 function fillForm(){
   const p = plat();
@@ -193,6 +207,8 @@ function fillForm(){
   $("debug").checked  = !!sec.debug;
   $("segIos").classList.toggle("on", platform === "ios");
   $("segAndroid").classList.toggle("on", platform === "android");
+  $("segDesktop").classList.toggle("on", platform === "desktop");
+  $("desktopTargets").style.display = isDesktop() ? "flex" : "none";
   if(settings.token){ $("token").value = settings.token; $("saveToken").checked = true; }
 }
 
@@ -209,6 +225,14 @@ function readForm(){
       debug: $("debug").checked
     }
   };
+}
+
+function desktopInputs(){
+  const inputs = {};
+  for(const [el, key] of DESKTOP_INPUTS){
+    inputs[key] = $(el).checked ? "true" : "false";
+  }
+  return inputs;
 }
 
 function log(msg){
@@ -228,11 +252,25 @@ async function api(method, url, token, body){
   return { status: resp.status, data: json, raw: text };
 }
 
-function showResult(asset){
+function showMobileResult(asset){
   $("result").style.display = "block";
-  $("pkgName").textContent = asset.name;
-  $("pkgSize").textContent = (asset.size/1024).toFixed(0) + " KB";
-  const a = $("pkgLink"); a.href = asset.browser_download_url; a.textContent = asset.browser_download_url;
+  $("result").innerHTML =
+    '<div class="name"></div><div class="size"></div><a class="link" target="_blank" rel="noopener"></a>';
+  $("result").querySelector(".name").textContent = asset.name;
+  $("result").querySelector(".size").textContent = (asset.size/1024).toFixed(0) + " KB";
+  const a = $("result").querySelector(".link");
+  a.href = asset.browser_download_url; a.textContent = asset.browser_download_url;
+}
+
+function showDesktopResult(assets){
+  $("result").style.display = "block";
+  let html = '<div class="name">编译成功，共 ' + assets.length + ' 个安装包</div>';
+  for(const a of assets){
+    html += `<div class="asset"><div class="name">${a.name}</div>
+      <div class="size">${(a.size/1024/1024).toFixed(2)} MB</div>
+      <a class="link" href="${a.browser_download_url}" target="_blank" rel="noopener">${a.browser_download_url}</a></div>`;
+  }
+  $("result").innerHTML = html;
 }
 
 function switchPlatform(p){
@@ -323,6 +361,7 @@ async function uploadIcon(owner, repo, token){
 // ---------- 事件 ----------
 $("segIos").onclick = () => { if(platform !== "ios") switchPlatform("ios"); };
 $("segAndroid").onclick = () => { if(platform !== "android") switchPlatform("android"); };
+$("segDesktop").onclick = () => { if(platform !== "desktop") switchPlatform("desktop"); };
 
 $("toggleShow").onclick = () => {
   const t = $("token");
@@ -364,6 +403,10 @@ $("packBtn").onclick = async () => {
   if(!token){ alert("请先填写令牌"); return; }
   if(!form.section.webUrl.startsWith("http")){ alert("网站网址需要以 http:// 或 https:// 开头"); return; }
   if(!form.section.name || !form.section.id){ alert("应用标识名和包名不能为空"); return; }
+  if(isDesktop()){
+    const anyTarget = DESKTOP_INPUTS.some(([el])=>$(el).checked);
+    if(!anyTarget){ alert("桌面端至少勾选一个要打包的系统"); return; }
+  }
 
   settings.token = token;
   settings.owner = form.owner;
@@ -375,11 +418,11 @@ $("packBtn").onclick = async () => {
 
   $("packBtn").disabled = true;
   $("result").style.display = "none";
-  log("===== 开始打包（" + (platform === "ios" ? "iOS" : "安卓") + "） =====");
+  const label = platform === "ios" ? "iOS" : platform === "android" ? "安卓" : "桌面端";
+  log("===== 开始打包（" + label + "） =====");
   try{
     const { owner, repo, section } = form;
     const sectionKey = plat().section;
-    const ext = plat().ext;
 
     log("1/6 读取仓库现有配置……");
     let r = await api("GET", `${API}/repos/${owner}/${repo}/contents/${CONFIG_PATH}?ref=${BRANCH}`, token);
@@ -407,22 +450,33 @@ $("packBtn").onclick = async () => {
     let before = 0;
     r = await api("GET", `${API}/repos/${owner}/${repo}/actions/runs?per_page=1`, token);
     if(r.status === 200 && r.data.workflow_runs.length) before = r.data.workflow_runs[0].id;
-    r = await api("POST", `${API}/repos/${owner}/${repo}/actions/workflows/${WORKFLOW}/dispatches`, token, { ref: BRANCH });
+
+    const dispatchBody = { ref: BRANCH };
+    if(isDesktop()) dispatchBody.inputs = desktopInputs();
+    r = await api("POST", `${API}/repos/${owner}/${repo}/actions/workflows/${WORKFLOW}/dispatches`, token, dispatchBody);
     if(![200,204].includes(r.status)) throw new Error("触发编译失败 HTTP " + r.status + " " + (r.raw||""));
     log("编译已触发，等待排队与构建……");
 
-    log("5/6 等待编译完成（通常 2～5 分钟）……");
+    log("5/6 等待编译完成" + (isDesktop() ? "（桌面端通常 10～20 分钟）" : "（通常 2～5 分钟）") + "……");
     const runId = await waitNewRun(owner, repo, token, before);
     const conclusion = await waitFinish(owner, repo, token, runId);
     if(conclusion !== "success"){ log("编译未成功，结论：" + conclusion + "。可去 Actions 页面查看报错。"); return; }
 
-    log("6/6 编译成功，正在获取安装包下载地址……");
+    log("6/6 编译成功，正在获取安装包……");
     r = await api("GET", `${API}/repos/${owner}/${repo}/releases/latest`, token);
     if(r.status !== 200) throw new Error("获取 Release 失败 HTTP " + r.status);
-    const pkg = (r.data.assets||[]).find(a => a.name.toLowerCase().endsWith(ext));
-    if(!pkg) throw new Error("Release 里没有找到 " + ext + " 文件");
-    showResult(pkg);
-    log("安装包已生成：" + pkg.name);
+    const assets = r.data.assets || [];
+    if(isDesktop){
+      if(!assets.length) throw new Error("Release 里没有找到桌面端安装包");
+      showDesktopResult(assets);
+      log("桌面端安装包已生成：" + assets.map(a=>a.name).join("、"));
+    }else{
+      const ext = plat().ext;
+      const pkg = assets.find(a => a.name.toLowerCase().endsWith(ext));
+      if(!pkg) throw new Error("Release 里没有找到 " + ext + " 文件");
+      showMobileResult(pkg);
+      log("安装包已生成：" + pkg.name);
+    }
     log("===== 全部完成 =====");
   }catch(e){
     log("出错：" + e.message);
@@ -444,7 +498,7 @@ async function waitNewRun(owner, repo, token, beforeId, timeout=180){
   throw new Error("等待新编译任务超时");
 }
 
-async function waitFinish(owner, repo, token, runId, timeout=600){
+async function waitFinish(owner, repo, token, runId, timeout=1200){
   const deadline = Date.now() + timeout*1000;
   while(Date.now() < deadline){
     const r = await api("GET", `${API}/repos/${owner}/${repo}/actions/runs/${runId}`, token);
@@ -462,13 +516,6 @@ function sleep(ms){ return new Promise(res => setTimeout(res, ms)); }
 $("releasesBtn").onclick = () => {
   const { owner, repo } = readForm();
   window.open(`https://github.com/${owner}/${repo}/releases`, "_blank");
-};
-
-$("copyBtn").onclick = async () => {
-  const url = $("pkgLink").href;
-  if(!url) return;
-  try{ await navigator.clipboard.writeText(url); alert("下载链接已复制"); }
-  catch(e){ prompt("复制此链接：", url); }
 };
 
 fillForm();

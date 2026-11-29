@@ -49,6 +49,7 @@ struct TabBarView: View {
                 WebView(
                     webUrl: URL(string: urls[selectedTab])!,
                     debug: false,
+                    disableCache: false,
                     onLoadFinished: nil
                 )
                     .edgesIgnoringSafeArea(.top)

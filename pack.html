@@ -4,65 +4,102 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#1f6feb">
+<meta name="theme-color" content="#4f46e5">
 <title>远程打包（IPA / APK / 桌面端）</title>
 <style>
   :root{
-    --bg:#f3f5f9; --card:#fff; --line:#e6e9ef; --txt:#161b22; --sub:#57606a;
-    --blue:#1f6feb; --blue-d:#1a5cd0; --green:#1a7f37; --red:#cf222e; --radius:14px;
+    --bg:#eef1f8; --card:#fff; --line:#e7eaf2; --txt:#14181f; --sub:#5b6472;
+    --brand:#4f46e5; --brand-d:#4338ca; --green:#1a7f37; --red:#cf222e;
+    --amber:#d97706; --radius:16px; --shadow:0 6px 24px rgba(31,41,64,.08);
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   body{margin:0;background:var(--bg);color:var(--txt);
     font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
-    padding:14px 14px calc(28px + env(safe-area-inset-bottom));}
-  h1{font-size:19px;margin:4px 0 14px}
+    padding:16px 14px calc(28px + env(safe-area-inset-bottom));}
+  .wrap{max-width:680px;margin:0 auto}
+  header.hero{background:linear-gradient(135deg,#6366f1,#8b5cf6 55%,#ec4899);
+    border-radius:20px;padding:20px 18px;color:#fff;box-shadow:var(--shadow);margin-bottom:16px}
+  header.hero h1{font-size:21px;margin:0 0 4px;font-weight:700}
+  header.hero p{font-size:13px;opacity:.9;margin:0}
+  .pill{display:inline-block;font-size:11px;font-weight:600;padding:3px 10px;border-radius:999px;
+    background:rgba(255,255,255,.22);margin-left:6px;vertical-align:middle}
   .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
-    padding:14px;margin-bottom:14px;box-shadow:0 1px 2px rgba(16,24,40,.05)}
-  .card h2{font-size:14px;margin:0 0 10px;color:var(--sub);font-weight:600}
+    padding:16px;margin-bottom:14px;box-shadow:var(--shadow)}
+  .card h2{font-size:14px;margin:0 0 12px;color:var(--txt);font-weight:600;display:flex;align-items:center;gap:8px}
+  .card h2 .dot{width:8px;height:8px;border-radius:50%;background:var(--brand)}
   label{display:block;font-size:13px;color:var(--sub);margin:10px 0 4px}
-  input[type=text],input[type=password]{width:100%;padding:11px 12px;font-size:16px;border:1px solid var(--line);
-    border-radius:10px;background:#fafbfc;color:var(--txt)}
-  input:focus{outline:none;border-color:var(--blue);background:#fff}
+  input[type=text],input[type=password],input[type=number],select{
+    width:100%;padding:11px 12px;font-size:16px;border:1px solid var(--line);
+    border-radius:11px;background:#fafbfc;color:var(--txt)}
+  input:focus,select:focus{outline:none;border-color:var(--brand);background:#fff}
   .row{display:flex;gap:10px;align-items:center}
-  .row label{margin:0;display:flex;align-items:center;gap:6px;font-size:14px;color:var(--txt)}
-  .btns{display:flex;flex-direction:column;gap:10px;margin:6px 0}
+  .row > *{flex:1}
+  .row label{margin:0}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .btns{display:flex;flex-direction:column;gap:10px;margin:8px 0}
   button{font-size:16px;font-weight:600;border:0;border-radius:12px;padding:13px 14px;cursor:pointer}
-  .primary{background:var(--blue);color:#fff}
-  .primary:active{background:var(--blue-d)}
-  .secondary{background:#eef1f5;color:var(--txt)}
-  .ghost{background:transparent;color:var(--blue);padding:8px}
+  .primary{background:linear-gradient(135deg,var(--brand),var(--brand-d));color:#fff;box-shadow:0 6px 16px rgba(79,70,229,.3)}
+  .primary:active{transform:scale(.99)}
+  .secondary{background:#eef1f7;color:var(--txt)}
+  .ghost{background:transparent;color:var(--brand);padding:8px}
   button:disabled{opacity:.5;cursor:not-allowed}
   .log{background:#0d1117;color:#c9d1d9;border-radius:12px;padding:12px;font-size:12.5px;
     white-space:pre-wrap;word-break:break-word;min-height:90px;max-height:220px;overflow:auto}
   .result{margin-top:10px;padding:12px;border:1px solid #b7e3c2;background:#f0fbf2;border-radius:12px}
   .result .name{font-weight:600;color:var(--green);font-size:15px}
   .result .size{color:var(--sub);font-size:13px;margin-top:2px}
-  .link{display:inline-block;margin-top:8px;color:var(--blue);font-size:14px;word-break:break-all}
+  .link{display:inline-block;margin-top:8px;color:var(--brand);font-size:14px;word-break:break-all}
   .hint{font-size:12px;color:var(--sub);line-height:1.6;margin-top:6px}
-  .switch{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px}
-  .status-pill{font-size:12px;padding:3px 10px;border-radius:999px;background:#eef1f5;color:var(--sub)}
-  .seg{display:flex;background:#eef1f5;border-radius:12px;padding:4px;gap:4px;flex-wrap:wrap}
-  .seg button{flex:1;min-width:80px;padding:10px;font-size:15px;background:transparent;color:var(--sub);border-radius:10px}
-  .seg button.on{background:#fff;color:var(--blue);box-shadow:0 1px 2px rgba(16,24,40,.12)}
-  #iconPreview{width:56px;height:56px;border-radius:12px;border:1px solid var(--line);object-fit:cover;flex:none}
+  .seg{display:flex;background:#eef1f7;border-radius:13px;padding:4px;gap:4px;flex-wrap:wrap}
+  .seg button{flex:1;min-width:84px;padding:10px;font-size:15px;background:transparent;color:var(--sub);border-radius:10px}
+  .seg button.on{background:#fff;color:var(--brand);box-shadow:0 1px 3px rgba(16,24,40,.14)}
+  /* 开关 */
+  .switch{display:flex;align-items:center;gap:10px;margin:10px 0;font-size:14px;color:var(--txt)}
+  .switch input{display:none}
+  .switch .track{width:44px;height:26px;border-radius:999px;background:#d5dbe6;position:relative;transition:.2s;flex:none}
+  .switch .knob{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;
+    box-shadow:0 1px 3px rgba(0,0,0,.25);transition:.2s}
+  .switch input:checked + .track{background:var(--brand)}
+  .switch input:checked + .track .knob{left:21px}
+  .perm-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}
+  #iconPreview{width:56px;height:56px;border-radius:14px;border:1px solid var(--line);object-fit:cover;flex:none}
   .targets{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
   .targets label{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--txt);margin:0}
   .asset{padding:10px;border-top:1px dashed var(--line)}
   .asset:first-of-type{border-top:0}
+  .subbox{background:#f7f8fc;border:1px dashed var(--line);border-radius:12px;padding:12px;margin-top:10px}
+  /* 桌面窗口预览 */
+  .preview-stage{margin:12px 0 4px;display:flex;justify-content:center}
+  .mock-window{width:100%;max-width:360px;border-radius:14px;overflow:hidden;
+    border:1px solid #d8deea;box-shadow:0 10px 30px rgba(31,41,64,.18);background:#fff}
+  .mock-title{display:flex;align-items:center;gap:7px;padding:9px 12px;background:#f1f3f9;border-bottom:1px solid #e7eaf2}
+  .mock-title i{width:10px;height:10px;border-radius:50%;display:inline-block}
+  .mock-title .r{background:#ff5f57}.mock-title .y{background:#febc2e}.mock-title .g{background:#28c840}
+  .mock-title span{font-size:12px;color:var(--sub);margin-left:4px}
+  .mock-body{display:flex;align-items:center;justify-content:center;color:#9aa3b2;font-size:13px;
+    text-align:center;padding:18px 12px;min-height:120px;
+    background:linear-gradient(180deg,#fbfcff,#f3f5fb)}
+  .preview-meta{display:flex;justify-content:space-between;font-size:12px;color:var(--sub);margin-top:8px}
+  .hide{display:none!important}
 </style>
 </head>
 <body>
-  <h1>📦 远程打包 <span class="status-pill">IPA / APK / 桌面端</span></h1>
+<div class="wrap">
+
+  <header class="hero">
+    <h1>📦 远程打包 <span class="pill">IPA · APK · 桌面端</span></h1>
+    <p>在自己的 GitHub 仓库改配置、选图标、触发云端编译，不受客户端次数限制。</p>
+  </header>
 
   <!-- 平台选择 -->
   <div class="card">
-    <h2>选择目标平台</h2>
+    <h2><span class="dot"></span>选择目标平台</h2>
     <div class="seg">
       <button type="button" id="segIos" class="on">iPhone（IPA）</button>
       <button type="button" id="segAndroid">安卓（APK）</button>
       <button type="button" id="segDesktop">桌面端（Win/Mac）</button>
     </div>
-    <div id="desktopTargets" class="targets" style="display:none">
+    <div id="desktopTargets" class="targets hide">
       <label><input type="checkbox" id="tWin" checked> Windows（x64）</label>
       <label><input type="checkbox" id="tMacArm" checked> Mac（芯片 M 系列）</label>
       <label><input type="checkbox" id="tMacX64"> Mac（Intel）</label>
@@ -72,25 +109,26 @@
 
   <!-- 令牌 -->
   <div class="card">
-    <h2>GitHub 访问令牌（仅保存在本机浏览器）</h2>
+    <h2><span class="dot"></span>GitHub 访问令牌（仅保存在本机浏览器）</h2>
     <div class="row">
       <input type="password" id="token" placeholder="ghp_ 开头的访问令牌" autocomplete="off">
       <button class="secondary" id="toggleShow" type="button">显示</button>
     </div>
     <div class="switch">
-      <input type="checkbox" id="saveToken"> <label for="saveToken" style="margin:0">记住令牌（存在本机）</label>
+      <input type="checkbox" id="saveToken">
+      <label for="saveToken" style="margin:0">记住令牌（存在本机）</label>
     </div>
     <button class="primary" id="saveBtn" style="margin-top:12px;width:100%">保存令牌</button>
   </div>
 
   <!-- 仓库 -->
   <div class="card">
-    <h2>GitHub 仓库</h2>
+    <h2><span class="dot"></span>GitHub 仓库</h2>
     <div class="row">
-      <div style="flex:1">
+      <div>
         <label>账号</label><input type="text" id="owner" value="qingqing20021026">
       </div>
-      <div style="flex:1">
+      <div>
         <label>仓库</label><input type="text" id="repo">
       </div>
     </div>
@@ -98,28 +136,28 @@
 
   <!-- 打包参数 -->
   <div class="card">
-    <h2>打包参数</h2>
+    <h2><span class="dot"></span>打包参数</h2>
     <label>网站网址</label>
     <input type="text" id="webUrl" placeholder="https://www.example.com/">
     <label>桌面显示名</label>
     <input type="text" id="showName" placeholder="我的应用">
-    <div class="row">
-      <div style="flex:1">
+    <div class="grid2">
+      <div>
         <label>应用标识名（英文/数字/横线）</label>
         <input type="text" id="name" placeholder="myapp">
       </div>
-      <div style="flex:1">
+      <div>
         <label>包名 com.xxx.xxx</label>
         <input type="text" id="id" placeholder="com.example.app">
       </div>
     </div>
     <div class="row">
-      <div style="flex:1">
+      <div>
         <label>版本号</label>
         <input type="text" id="version" placeholder="1.0.0">
       </div>
       <div class="switch" style="flex:1">
-        <input type="checkbox" id="debug"> <label for="debug" style="margin:0">调试模式</label>
+        <input type="checkbox" id="debug"><label for="debug" style="margin:0">调试模式</label>
       </div>
     </div>
 
@@ -135,6 +173,101 @@
     <div class="hint" id="iconHint">不选则沿用仓库默认图标；建议正方形图案，系统会自动居中裁剪为方形 PNG。</div>
   </div>
 
+  <!-- 桌面端：窗口与预览（仅桌面端显示） -->
+  <div id="desktopWindow" class="card hide">
+    <h2><span class="dot"></span>桌面窗口</h2>
+    <div class="preview-stage">
+      <div class="mock-window">
+        <div class="mock-title">
+          <i class="r"></i><i class="y"></i><i class="g"></i>
+          <span id="mockTitle">我的应用</span>
+        </div>
+        <div class="mock-body" id="mockBody">网页内容将在此窗口打开</div>
+      </div>
+    </div>
+    <div class="preview-meta">
+      <span id="metaSize">800 × 600</span>
+      <span id="metaResize">可拖拽调整大小</span>
+    </div>
+    <div class="grid2" style="margin-top:12px">
+      <div>
+        <label>窗口宽度（px）</label>
+        <input type="number" id="winWidth" min="320" max="4096" value="800">
+      </div>
+      <div>
+        <label>窗口高度（px）</label>
+        <input type="number" id="winHeight" min="240" max="4096" value="600">
+      </div>
+    </div>
+    <div class="switch">
+      <input type="checkbox" id="winResizable" checked>
+      <label for="winResizable" style="margin:0">允许用户拖拽调整窗口大小</label>
+    </div>
+  </div>
+
+  <!-- 桌面端：权限（仅桌面端显示） -->
+  <div id="desktopPerm" class="card hide">
+    <h2><span class="dot"></span>权限配置</h2>
+    <div class="perm-grid">
+      <div class="switch"><input type="checkbox" id="permCamera" checked><label for="permCamera" style="margin:0">摄像头</label></div>
+      <div class="switch"><input type="checkbox" id="permMic" checked><label for="permMic" style="margin:0">麦克风</label></div>
+      <div class="switch"><input type="checkbox" id="permFile" checked><label for="permFile" style="margin:0">文件访问</label></div>
+      <div class="switch"><input type="checkbox" id="permNotif" checked><label for="permNotif" style="margin:0">通知</label></div>
+    </div>
+  </div>
+
+  <!-- 桌面端：安全与链接（仅桌面端显示） -->
+  <div id="desktopSecurity" class="card hide">
+    <h2><span class="dot"></span>启动安全与外部链接</h2>
+
+    <div class="switch">
+      <input type="checkbox" id="lockEnabled">
+      <label for="lockEnabled" style="margin:0">启动应用需要密码</label>
+    </div>
+
+    <div id="lockBox" class="subbox hide">
+      <div class="grid2">
+        <div>
+          <label>密码验证方式</label>
+          <select id="lockMode">
+            <option value="always">每次启动都要密码</option>
+            <option value="hours">几小时内免密</option>
+            <option value="day">一天内免密</option>
+            <option value="forever">验证一次后永久免密</option>
+          </select>
+        </div>
+        <div id="lockHoursWrap" class="hide">
+          <label>免密时长（小时）</label>
+          <input type="number" id="lockHours" min="1" max="720" value="4">
+        </div>
+      </div>
+      <label>密码</label>
+      <input type="text" id="lockPwd" placeholder="设置启动密码" autocomplete="off">
+      <div class="grid2" style="margin-top:10px">
+        <div>
+          <label>密码页标题</label>
+          <input type="text" id="lockTitle" placeholder="请输入密码">
+        </div>
+        <div>
+          <label>按钮文字</label>
+          <input type="text" id="lockBtn" placeholder="确定">
+        </div>
+      </div>
+      <label>提示语（可选）</label>
+      <input type="text" id="lockTip" placeholder="留空则不显示提示">
+      <label>错误提示</label>
+      <input type="text" id="lockError" placeholder="密码错误">
+    </div>
+
+    <div style="margin-top:12px">
+      <label>外部链接打开方式</label>
+      <div class="seg">
+        <button type="button" id="linkApp" class="on">应用内打开</button>
+        <button type="button" id="linkBrowser">系统浏览器打开</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 操作 -->
   <div class="btns">
     <button class="secondary" id="readBtn">从仓库读取当前配置</button>
@@ -144,7 +277,7 @@
 
   <!-- 状态 -->
   <div class="card">
-    <h2>运行状态</h2>
+    <h2><span class="dot"></span>运行状态</h2>
     <div class="log" id="log">就绪。选择平台、填好令牌和参数后点「保存配置并打包」。</div>
     <div class="result" id="result" style="display:none"></div>
   </div>
@@ -153,6 +286,7 @@
     说明：本工具通过 GitHub 官方接口改仓库配置、上传图标、触发云端编译。令牌只存在你手机浏览器里，不要分享给他人。
     手机包编译一般 2～5 分钟；桌面端（Rust 编译）通常 10～20 分钟。IPA 导入 TrollStore 安装，APK 直接安装，桌面端下载对应系统安装包即可。
   </div>
+</div>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -169,7 +303,6 @@ const PLATFORMS = {
   desktop: { repo: "PakePlus",          section: "desktop", ext: null,    kind: "desktop" }
 };
 
-// 桌面端勾选 -> 工作流 inputs
 const DESKTOP_INPUTS = [
   ["tWin",    "build_windows_x86_64"],
   ["tMacArm", "build_macos_aarch64"],
@@ -179,7 +312,8 @@ const DESKTOP_INPUTS = [
 
 let settings = loadSettings();
 let platform = settings.platform || "ios";
-let customIcon = null; // { b64, dataUrl }
+let customIcon = null;
+let extLink = "app";
 
 function loadSettings(){
   try{ return JSON.parse(localStorage.getItem(LS_KEY)) || {}; }
@@ -193,6 +327,12 @@ function persist(){
 function plat(){ return PLATFORMS[platform]; }
 function isDesktop(){ return plat().kind === "desktop"; }
 
+function clampInt(v, min, max, dflt){
+  const n = parseInt(v, 10);
+  if(isNaN(n)) return dflt;
+  return Math.min(max, Math.max(min, n));
+}
+
 function fillForm(){
   const p = plat();
   $("owner").value = settings.owner || "qingqing20021026";
@@ -205,33 +345,84 @@ function fillForm(){
   $("id").value       = sec.id       || "";
   $("version").value  = sec.version  || "";
   $("debug").checked  = !!sec.debug;
+
+  // 桌面端高级字段
+  const win = sec.window || {};
+  const perms = sec.permissions || {};
+  const lock = sec.lock || {};
+  $("winWidth").value  = win.width  || 800;
+  $("winHeight").value = win.height || 600;
+  $("winResizable").checked = win.resizable !== false;
+  $("permCamera").checked   = perms.camera  !== false;
+  $("permMic").checked      = perms.microphone !== false;
+  $("permFile").checked     = perms.fileAccess !== false;
+  $("permNotif").checked    = perms.notification !== false;
+  extLink = sec.externalLink || "app";
+  $("lockEnabled").checked  = !!lock.enabled;
+  $("lockMode").value       = lock.mode || "always";
+  $("lockHours").value      = lock.hours || 4;
+  $("lockPwd").value        = lock.password || "";
+  $("lockTitle").value      = lock.title || "";
+  $("lockBtn").value        = lock.btn || "";
+  $("lockTip").value        = lock.tip || "";
+  $("lockError").value      = lock.error || "";
+
   $("segIos").classList.toggle("on", platform === "ios");
   $("segAndroid").classList.toggle("on", platform === "android");
   $("segDesktop").classList.toggle("on", platform === "desktop");
-  $("desktopTargets").style.display = isDesktop() ? "flex" : "none";
+  $("desktopTargets").classList.toggle("hide", !isDesktop());
+  $("desktopWindow").classList.toggle("hide", !isDesktop());
+  $("desktopPerm").classList.toggle("hide", !isDesktop());
+  $("desktopSecurity").classList.toggle("hide", !isDesktop());
+  syncLockBox();
+  syncLinkSeg();
+  updatePreview();
+
   if(settings.token){ $("token").value = settings.token; $("saveToken").checked = true; }
 }
 
 function readForm(){
-  return {
-    owner: $("owner").value.trim(),
-    repo:  $("repo").value.trim(),
-    section: {
-      name: $("name").value.trim(),
-      showName: $("showName").value.trim(),
-      version: $("version").value.trim(),
-      webUrl: $("webUrl").value.trim(),
-      id: $("id").value.trim(),
-      debug: $("debug").checked
-    }
+  const section = {
+    name: $("name").value.trim(),
+    showName: $("showName").value.trim(),
+    version: $("version").value.trim(),
+    webUrl: $("webUrl").value.trim(),
+    id: $("id").value.trim(),
+    debug: $("debug").checked
   };
+  if(isDesktop()){
+    section.window = {
+      width:  clampInt($("winWidth").value, 320, 4096, 800),
+      height: clampInt($("winHeight").value, 240, 4096, 600),
+      resizable: $("winResizable").checked
+    };
+    section.permissions = {
+      camera: $("permCamera").checked,
+      microphone: $("permMic").checked,
+      fileAccess: $("permFile").checked,
+      notification: $("permNotif").checked
+    };
+    section.externalLink = extLink;
+    section.lock = {
+      enabled: $("lockEnabled").checked,
+      mode: $("lockMode").value,
+      hours: clampInt($("lockHours").value, 1, 720, 4),
+      password: $("lockPwd").value,
+      title: $("lockTitle").value,
+      btn: $("lockBtn").value,
+      place: $("lockPwd").placeholder,
+      tip: $("lockTip").value,
+      error: $("lockError").value,
+      style: "flat",
+      theme: "dark"
+    };
+  }
+  return { owner: $("owner").value.trim(), repo: $("repo").value.trim(), section };
 }
 
 function desktopInputs(){
   const inputs = {};
-  for(const [el, key] of DESKTOP_INPUTS){
-    inputs[key] = $(el).checked ? "true" : "false";
-  }
+  for(const [el, key] of DESKTOP_INPUTS) inputs[key] = $(el).checked ? "true" : "false";
   return inputs;
 }
 
@@ -284,7 +475,30 @@ function switchPlatform(p){
   fillForm();
 }
 
-// ---------- 自定义图标 ----------
+/* ---------- 预览与开关联动 ---------- */
+function updatePreview(){
+  const w = clampInt($("winWidth").value, 320, 4096, 800);
+  const h = clampInt($("winHeight").value, 240, 4096, 600);
+  $("mockTitle").textContent = $("showName").value.trim() || "我的应用";
+  $("metaSize").textContent = w + " × " + h;
+  $("metaResize").textContent = $("winResizable").checked ? "可拖拽调整大小" : "固定窗口大小";
+  const ratio = w / h;
+  const body = $("mockBody");
+  body.style.aspectRatio = String(ratio);
+  body.textContent = $("webUrl").value.trim() || "网页内容将在此窗口打开";
+}
+
+function syncLockBox(){
+  const on = $("lockEnabled").checked;
+  $("lockBox").classList.toggle("hide", !on);
+  $("lockHoursWrap").classList.toggle("hide", $("lockMode").value !== "hours");
+}
+function syncLinkSeg(){
+  $("linkApp").classList.toggle("on", extLink === "app");
+  $("linkBrowser").classList.toggle("on", extLink === "browser");
+}
+
+/* ---------- 自定义图标 ---------- */
 function bufToB64(buf){
   const u = new Uint8Array(buf);
   let b = "";
@@ -341,9 +555,7 @@ $("iconFile").onchange = async (e)=>{
     customIcon = await fileToSquarePng(file);
     renderIconPreview();
     log("图标已就绪（1024×1024 PNG）。");
-  }catch(err){
-    alert("图标处理失败：" + err.message);
-  }
+  }catch(err){ alert("图标处理失败：" + err.message); }
   e.target.value = "";
 };
 $("clearIcon").onclick = ()=>{ customIcon = null; renderIconPreview(); };
@@ -358,7 +570,7 @@ async function uploadIcon(owner, repo, token){
   if(![200,201].includes(p.status)) throw new Error("图标上传失败 HTTP " + p.status + " " + (p.raw||""));
 }
 
-// ---------- 事件 ----------
+/* ---------- 事件绑定 ---------- */
 $("segIos").onclick = () => { if(platform !== "ios") switchPlatform("ios"); };
 $("segAndroid").onclick = () => { if(platform !== "android") switchPlatform("android"); };
 $("segDesktop").onclick = () => { if(platform !== "desktop") switchPlatform("desktop"); };
@@ -380,6 +592,12 @@ $("saveBtn").onclick = () => {
   log("令牌已保存到本机浏览器。");
 };
 
+$("lockEnabled").onchange = syncLockBox;
+$("lockMode").onchange = syncLockBox;
+$("linkApp").onclick = () => { extLink = "app"; syncLinkSeg(); };
+$("linkBrowser").onclick = () => { extLink = "browser"; syncLinkSeg(); };
+["winWidth","winHeight","winResizable","showName","webUrl"].forEach(id => $(id).addEventListener("input", updatePreview));
+
 $("readBtn").onclick = async () => {
   const { owner, repo } = readForm();
   const token = $("token").value.trim();
@@ -393,6 +611,25 @@ $("readBtn").onclick = async () => {
     $("webUrl").value = sec.webUrl||""; $("showName").value = sec.showName||"";
     $("name").value = sec.name||""; $("id").value = sec.id||""; $("version").value = sec.version||"";
     $("debug").checked = !!sec.debug;
+    // 桌面端字段回填
+    const win = sec.window || {}, perms = sec.permissions || {}, lock = sec.lock || {};
+    $("winWidth").value  = win.width  || 800;
+    $("winHeight").value = win.height || 600;
+    $("winResizable").checked = win.resizable !== false;
+    $("permCamera").checked   = perms.camera  !== false;
+    $("permMic").checked      = perms.microphone !== false;
+    $("permFile").checked     = perms.fileAccess !== false;
+    $("permNotif").checked    = perms.notification !== false;
+    extLink = sec.externalLink || "app";
+    $("lockEnabled").checked  = !!lock.enabled;
+    $("lockMode").value       = lock.mode || "always";
+    $("lockHours").value      = lock.hours || 4;
+    $("lockPwd").value        = lock.password || "";
+    $("lockTitle").value      = lock.title || "";
+    $("lockBtn").value        = lock.btn || "";
+    $("lockTip").value        = lock.tip || "";
+    $("lockError").value      = lock.error || "";
+    syncLockBox(); syncLinkSeg(); updatePreview();
     log("读取完成，已填充到表单。");
   }catch(e){ log("读取失败：" + e.message); }
 };
@@ -406,6 +643,7 @@ $("packBtn").onclick = async () => {
   if(isDesktop()){
     const anyTarget = DESKTOP_INPUTS.some(([el])=>$(el).checked);
     if(!anyTarget){ alert("桌面端至少勾选一个要打包的系统"); return; }
+    if(form.section.lock.enabled && !form.section.lock.password){ alert("开启密码后请填写启动密码"); return; }
   }
 
   settings.token = token;
@@ -466,7 +704,7 @@ $("packBtn").onclick = async () => {
     r = await api("GET", `${API}/repos/${owner}/${repo}/releases/latest`, token);
     if(r.status !== 200) throw new Error("获取 Release 失败 HTTP " + r.status);
     const assets = r.data.assets || [];
-    if(isDesktop){
+    if(isDesktop()){
       if(!assets.length) throw new Error("Release 里没有找到桌面端安装包");
       showDesktopResult(assets);
       log("桌面端安装包已生成：" + assets.map(a=>a.name).join("、"));

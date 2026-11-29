@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#1f6feb">
-<title>手机远程打包（巨魔可用）</title>
+<title>远程打包（IPA / APK）</title>
 <style>
   :root{
     --bg:#f3f5f9; --card:#fff; --line:#e6e9ef; --txt:#161b22; --sub:#57606a;
@@ -41,10 +41,22 @@
   .hint{font-size:12px;color:var(--sub);line-height:1.6;margin-top:6px}
   .switch{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px}
   .status-pill{font-size:12px;padding:3px 10px;border-radius:999px;background:#eef1f5;color:var(--sub)}
+  .seg{display:flex;background:#eef1f5;border-radius:12px;padding:4px;gap:4px}
+  .seg button{flex:1;padding:10px;font-size:15px;background:transparent;color:var(--sub);border-radius:10px}
+  .seg button.on{background:#fff;color:var(--blue);box-shadow:0 1px 2px rgba(16,24,40,.12)}
 </style>
 </head>
 <body>
-  <h1>📦 手机远程打包 <span class="status-pill">巨魔可装</span></h1>
+  <h1>📦 远程打包 <span class="status-pill">IPA / APK</span></h1>
+
+  <!-- 平台选择 -->
+  <div class="card">
+    <h2>选择目标平台</h2>
+    <div class="seg">
+      <button type="button" id="segIos" class="on">iPhone（IPA）</button>
+      <button type="button" id="segAndroid">安卓（APK）</button>
+    </div>
+  </div>
 
   <!-- 令牌 -->
   <div class="card">
@@ -67,7 +79,7 @@
         <label>账号</label><input type="text" id="owner" value="qingqing20021026">
       </div>
       <div style="flex:1">
-        <label>仓库</label><input type="text" id="repo" value="PakePlus-iOS">
+        <label>仓库</label><input type="text" id="repo">
       </div>
     </div>
   </div>
@@ -76,13 +88,13 @@
   <div class="card">
     <h2>打包参数</h2>
     <label>网站网址</label>
-    <input type="text" id="webUrl" placeholder="https://www.nodeseek.com/">
+    <input type="text" id="webUrl" placeholder="https://www.example.com/">
     <label>桌面显示名</label>
-    <input type="text" id="showName" placeholder="nodeseek论坛">
+    <input type="text" id="showName" placeholder="我的应用">
     <div class="row">
       <div style="flex:1">
         <label>应用标识名（英文/数字/横线）</label>
-        <input type="text" id="name" placeholder="nodeseek">
+        <input type="text" id="name" placeholder="myapp">
       </div>
       <div style="flex:1">
         <label>包名 com.xxx.xxx</label>
@@ -92,7 +104,7 @@
     <div class="row">
       <div style="flex:1">
         <label>版本号</label>
-        <input type="text" id="version" placeholder="1.1.1">
+        <input type="text" id="version" placeholder="1.0.0">
       </div>
       <div class="switch" style="flex:1">
         <input type="checkbox" id="debug"> <label for="debug" style="margin:0">调试模式</label>
@@ -110,11 +122,11 @@
   <!-- 状态 -->
   <div class="card">
     <h2>运行状态</h2>
-    <div class="log" id="log">就绪。填好令牌和参数后点「保存配置并打包」。</div>
+    <div class="log" id="log">就绪。选择平台、填好令牌和参数后点「保存配置并打包」。</div>
     <div class="result" id="result" style="display:none">
-      <div class="name" id="ipaName"></div>
-      <div class="size" id="ipaSize"></div>
-      <a class="link" id="ipaLink" target="_blank" rel="noopener"></a>
+      <div class="name" id="pkgName"></div>
+      <div class="size" id="pkgSize"></div>
+      <a class="link" id="pkgLink" target="_blank" rel="noopener"></a>
       <div style="margin-top:8px;display:flex;gap:10px">
         <button class="secondary" id="copyBtn" style="padding:9px 12px;font-size:14px">复制下载链接</button>
       </div>
@@ -123,7 +135,7 @@
 
   <div class="hint">
     说明：本工具通过 GitHub 官方接口改仓库配置、触发云端编译。令牌只存在你手机浏览器里，不要分享给他人。
-    编译一般 2～5 分钟；IPA 下载后用分享方式导入 TrollStore 安装，永久有效、无需重签。
+    编译一般 2～5 分钟；IPA 用分享方式导入 TrollStore 安装；APK 下载后直接安装即可。
   </div>
 
 <script>
@@ -134,7 +146,13 @@ const WORKFLOW = "build.yml";
 const BRANCH = "main";
 const API = "https://api.github.com";
 
+const PLATFORMS = {
+  ios:     { repo: "PakePlus-iOS",      section: "ios",     ext: ".ipa" },
+  android: { repo: "PakePlus-Android", section: "android", ext: ".apk" }
+};
+
 let settings = loadSettings();
+let platform = settings.platform || "ios";
 
 function loadSettings(){
   try{ return JSON.parse(localStorage.getItem(LS_KEY)) || {}; }
@@ -145,16 +163,22 @@ function persist(){
   else{ localStorage.removeItem(LS_KEY); }
 }
 
+function plat(){ return PLATFORMS[platform]; }
+
 function fillForm(){
+  const p = plat();
   $("owner").value = settings.owner || "qingqing20021026";
-  $("repo").value  = settings.repo  || "PakePlus-iOS";
-  const ios = settings.ios || {};
-  $("webUrl").value   = ios.webUrl   || "";
-  $("showName").value = ios.showName || "";
-  $("name").value     = ios.name    || "";
-  $("id").value       = ios.id       || "";
-  $("version").value  = ios.version  || "";
-  $("debug").checked  = !!ios.debug;
+  const repoStore = (settings.repos || {})[platform] || p.repo;
+  $("repo").value = repoStore;
+  const sec = (settings.platforms || {})[platform] || {};
+  $("webUrl").value   = sec.webUrl   || "";
+  $("showName").value = sec.showName || "";
+  $("name").value     = sec.name    || "";
+  $("id").value       = sec.id       || "";
+  $("version").value  = sec.version  || "";
+  $("debug").checked  = !!sec.debug;
+  $("segIos").classList.toggle("on", platform === "ios");
+  $("segAndroid").classList.toggle("on", platform === "android");
   if(settings.token){ $("token").value = settings.token; $("saveToken").checked = true; }
 }
 
@@ -162,7 +186,7 @@ function readForm(){
   return {
     owner: $("owner").value.trim(),
     repo:  $("repo").value.trim(),
-    ios: {
+    section: {
       name: $("name").value.trim(),
       showName: $("showName").value.trim(),
       version: $("version").value.trim(),
@@ -192,12 +216,27 @@ async function api(method, url, token, body){
 
 function showResult(asset){
   $("result").style.display = "block";
-  $("ipaName").textContent = asset.name;
-  $("ipaSize").textContent = (asset.size/1024).toFixed(0) + " KB";
-  const a = $("ipaLink"); a.href = asset.browser_download_url; a.textContent = asset.browser_download_url;
+  $("pkgName").textContent = asset.name;
+  $("pkgSize").textContent = (asset.size/1024).toFixed(0) + " KB";
+  const a = $("pkgLink"); a.href = asset.browser_download_url; a.textContent = asset.browser_download_url;
+}
+
+function switchPlatform(p){
+  // 保存当前表单到旧平台
+  const cur = readForm();
+  settings.platforms = settings.platforms || {};
+  settings.platforms[platform] = cur.section;
+  settings.repos = settings.repos || {};
+  settings.repos[platform] = cur.repo;
+  platform = p;
+  settings.platform = p;
+  fillForm();
 }
 
 // ---------- 事件 ----------
+$("segIos").onclick = () => { if(platform !== "ios") switchPlatform("ios"); };
+$("segAndroid").onclick = () => { if(platform !== "android") switchPlatform("android"); };
+
 $("toggleShow").onclick = () => {
   const t = $("token");
   const show = t.type === "password";
@@ -208,7 +247,9 @@ $("toggleShow").onclick = () => {
 $("saveBtn").onclick = () => {
   settings.token = $("token").value.trim();
   settings.owner = $("owner").value.trim();
-  settings.repo  = $("repo").value.trim();
+  const cur = readForm();
+  settings.repos = settings.repos || {};
+  settings.repos[platform] = cur.repo;
   persist();
   log("令牌已保存到本机浏览器。");
 };
@@ -222,10 +263,10 @@ $("readBtn").onclick = async () => {
     const r = await api("GET", `${API}/repos/${owner}/${repo}/contents/${CONFIG_PATH}?ref=${BRANCH}`, token);
     if(r.status !== 200) throw new Error("HTTP " + r.status + " " + (r.raw||""));
     const cfg = JSON.parse(atob(r.data.content));
-    const ios = cfg.ios || {};
-    $("webUrl").value = ios.webUrl||""; $("showName").value = ios.showName||"";
-    $("name").value = ios.name||""; $("id").value = ios.id||""; $("version").value = ios.version||"";
-    $("debug").checked = !!ios.debug;
+    const sec = cfg[plat().section] || {};
+    $("webUrl").value = sec.webUrl||""; $("showName").value = sec.showName||"";
+    $("name").value = sec.name||""; $("id").value = sec.id||""; $("version").value = sec.version||"";
+    $("debug").checked = !!sec.debug;
     log("读取完成，已填充到表单。");
   }catch(e){ log("读取失败：" + e.message); }
 };
@@ -234,29 +275,36 @@ $("packBtn").onclick = async () => {
   const form = readForm();
   const token = $("token").value.trim();
   if(!token){ alert("请先填写令牌"); return; }
-  if(!form.ios.webUrl.startsWith("http")){ alert("网站网址需要以 http:// 或 https:// 开头"); return; }
-  if(!form.ios.name || !form.ios.id){ alert("应用标识名和包名不能为空"); return; }
+  if(!form.section.webUrl.startsWith("http")){ alert("网站网址需要以 http:// 或 https:// 开头"); return; }
+  if(!form.section.name || !form.section.id){ alert("应用标识名和包名不能为空"); return; }
 
-  settings = { token, owner: form.owner, repo: form.repo, ios: form.ios };
+  settings.token = token;
+  settings.owner = form.owner;
+  settings.platforms = settings.platforms || {};
+  settings.platforms[platform] = form.section;
+  settings.repos = settings.repos || {};
+  settings.repos[platform] = form.repo;
   persist();
 
   $("packBtn").disabled = true;
   $("result").style.display = "none";
-  log("===== 开始打包流程 =====");
+  log("===== 开始打包（" + (platform === "ios" ? "iOS" : "安卓") + "） =====");
   try{
-    const { owner, repo, ios } = form;
+    const { owner, repo, section } = form;
+    const sectionKey = plat().section;
+    const ext = plat().ext;
 
     log("1/5 读取仓库现有配置……");
     let r = await api("GET", `${API}/repos/${owner}/${repo}/contents/${CONFIG_PATH}?ref=${BRANCH}`, token);
     if(r.status !== 200) throw new Error("获取文件失败 HTTP " + r.status + " " + (r.raw||""));
     const sha = r.data.sha;
     const oldCfg = JSON.parse(atob(r.data.content));
-    oldCfg.ios = Object.assign(oldCfg.ios||{}, ios);
+    oldCfg[sectionKey] = Object.assign(oldCfg[sectionKey]||{}, section);
 
     log("2/5 提交配置到 main 分支……");
     const content = btoa(unescape(encodeURIComponent(JSON.stringify(oldCfg, null, 4))));
     r = await api("PUT", `${API}/repos/${owner}/${repo}/contents/${CONFIG_PATH}`, token,
-      { message: "更新 iOS 打包配置：" + ios.showName, content, sha, branch: BRANCH });
+      { message: "update " + sectionKey + " config: " + section.showName, content, sha, branch: BRANCH });
     if(![200,201].includes(r.status)) throw new Error("提交配置失败 HTTP " + r.status + " " + (r.raw||""));
     log("配置已提交。");
 
@@ -273,13 +321,13 @@ $("packBtn").onclick = async () => {
     const conclusion = await waitFinish(owner, repo, token, runId);
     if(conclusion !== "success"){ log("编译未成功，结论：" + conclusion + "。可去 Actions 页面查看报错。"); return; }
 
-    log("5/5 编译成功，正在获取 IPA 下载地址……");
+    log("5/5 编译成功，正在获取安装包下载地址……");
     r = await api("GET", `${API}/repos/${owner}/${repo}/releases/latest`, token);
     if(r.status !== 200) throw new Error("获取 Release 失败 HTTP " + r.status);
-    const ipa = (r.data.assets||[]).find(a => a.name.toLowerCase().endsWith(".ipa"));
-    if(!ipa) throw new Error("Release 里没有找到 .ipa 文件");
-    showResult(ipa);
-    log("IPA 已生成：" + ipa.name);
+    const pkg = (r.data.assets||[]).find(a => a.name.toLowerCase().endsWith(ext));
+    if(!pkg) throw new Error("Release 里没有找到 " + ext + " 文件");
+    showResult(pkg);
+    log("安装包已生成：" + pkg.name);
     log("===== 全部完成 =====");
   }catch(e){
     log("出错：" + e.message);
@@ -322,7 +370,7 @@ $("releasesBtn").onclick = () => {
 };
 
 $("copyBtn").onclick = async () => {
-  const url = $("ipaLink").href;
+  const url = $("pkgLink").href;
   if(!url) return;
   try{ await navigator.clipboard.writeText(url); alert("下载链接已复制"); }
   catch(e){ prompt("复制此链接：", url); }

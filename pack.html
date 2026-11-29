@@ -44,6 +44,7 @@
   .seg{display:flex;background:#eef1f5;border-radius:12px;padding:4px;gap:4px}
   .seg button{flex:1;padding:10px;font-size:15px;background:transparent;color:var(--sub);border-radius:10px}
   .seg button.on{background:#fff;color:var(--blue);box-shadow:0 1px 2px rgba(16,24,40,.12)}
+  #iconPreview{width:56px;height:56px;border-radius:12px;border:1px solid var(--line);object-fit:cover;flex:none}
 </style>
 </head>
 <body>
@@ -110,6 +111,17 @@
         <input type="checkbox" id="debug"> <label for="debug" style="margin:0">调试模式</label>
       </div>
     </div>
+
+    <label>应用图标（可选）</label>
+    <div class="row">
+      <img id="iconPreview" style="display:none" alt="图标预览">
+      <div style="flex:1">
+        <button type="button" class="secondary" id="pickIcon" style="width:100%">选择自定义图标</button>
+      </div>
+      <button type="button" class="ghost" id="clearIcon" style="padding:9px 12px;display:none">清除</button>
+    </div>
+    <input type="file" id="iconFile" accept="image/png,image/jpeg,image/webp" style="display:none">
+    <div class="hint" id="iconHint">不选则沿用仓库默认图标；建议正方形图案，系统会自动居中裁剪为方形 PNG。</div>
   </div>
 
   <!-- 操作 -->
@@ -134,7 +146,7 @@
   </div>
 
   <div class="hint">
-    说明：本工具通过 GitHub 官方接口改仓库配置、触发云端编译。令牌只存在你手机浏览器里，不要分享给他人。
+    说明：本工具通过 GitHub 官方接口改仓库配置、上传图标、触发云端编译。令牌只存在你手机浏览器里，不要分享给他人。
     编译一般 2～5 分钟；IPA 用分享方式导入 TrollStore 安装；APK 下载后直接安装即可。
   </div>
 
@@ -142,6 +154,7 @@
 const $ = id => document.getElementById(id);
 const LS_KEY = "pakeplus_mobile_settings";
 const CONFIG_PATH = "scripts/ppconfig.json";
+const ICON_PATH = "app-icon.png";
 const WORKFLOW = "build.yml";
 const BRANCH = "main";
 const API = "https://api.github.com";
@@ -153,6 +166,7 @@ const PLATFORMS = {
 
 let settings = loadSettings();
 let platform = settings.platform || "ios";
+let customIcon = null; // { b64, dataUrl }
 
 function loadSettings(){
   try{ return JSON.parse(localStorage.getItem(LS_KEY)) || {}; }
@@ -222,7 +236,6 @@ function showResult(asset){
 }
 
 function switchPlatform(p){
-  // 保存当前表单到旧平台
   const cur = readForm();
   settings.platforms = settings.platforms || {};
   settings.platforms[platform] = cur.section;
@@ -231,6 +244,80 @@ function switchPlatform(p){
   platform = p;
   settings.platform = p;
   fillForm();
+}
+
+// ---------- 自定义图标 ----------
+function bufToB64(buf){
+  const u = new Uint8Array(buf);
+  let b = "";
+  for(let i=0;i<u.length;i+=0x8000){
+    b += String.fromCharCode.apply(null, u.subarray(i, i+0x8000));
+  }
+  return btoa(b);
+}
+
+function fileToSquarePng(file){
+  return new Promise((resolve, reject)=>{
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = ()=>{
+      const S = 1024;
+      const cv = document.createElement("canvas");
+      cv.width = cv.height = S;
+      const ctx = cv.getContext("2d");
+      const scale = Math.max(S / img.width, S / img.height);
+      const w = img.width * scale, h = img.height * scale;
+      ctx.drawImage(img, (S-w)/2, (S-h)/2, w, h);
+      URL.revokeObjectURL(url);
+      cv.toBlob(async blob=>{
+        if(!blob){ reject(new Error("图片处理失败")); return; }
+        const ab = await blob.arrayBuffer();
+        resolve({ b64: bufToB64(ab), dataUrl: cv.toDataURL("image/png") });
+      }, "image/png");
+    };
+    img.onerror = ()=>{ URL.revokeObjectURL(url); reject(new Error("图片读取失败")); };
+    img.src = url;
+  });
+}
+
+function renderIconPreview(){
+  const prev = $("iconPreview"), clear = $("clearIcon"), hint = $("iconHint");
+  if(customIcon){
+    prev.src = customIcon.dataUrl;
+    prev.style.display = "block";
+    clear.style.display = "inline-block";
+    hint.textContent = "已选择自定义图标，打包时会上传到仓库并替换默认图标。";
+  }else{
+    prev.style.display = "none";
+    clear.style.display = "none";
+    hint.textContent = "不选则沿用仓库默认图标；建议正方形图案，系统会自动居中裁剪为方形 PNG。";
+  }
+}
+
+$("pickIcon").onclick = ()=> $("iconFile").click();
+$("iconFile").onchange = async (e)=>{
+  const file = e.target.files && e.target.files[0];
+  if(!file) return;
+  try{
+    log("正在处理图标……");
+    customIcon = await fileToSquarePng(file);
+    renderIconPreview();
+    log("图标已就绪（1024×1024 PNG）。");
+  }catch(err){
+    alert("图标处理失败：" + err.message);
+  }
+  e.target.value = "";
+};
+$("clearIcon").onclick = ()=>{ customIcon = null; renderIconPreview(); };
+
+async function uploadIcon(owner, repo, token){
+  let sha = null;
+  const g = await api("GET", `${API}/repos/${owner}/${repo}/contents/${ICON_PATH}?ref=${BRANCH}`, token);
+  if(g.status === 200) sha = g.data.sha;
+  const body = { message: "update app icon", content: customIcon.b64, branch: BRANCH };
+  if(sha) body.sha = sha;
+  const p = await api("PUT", `${API}/repos/${owner}/${repo}/contents/${ICON_PATH}`, token, body);
+  if(![200,201].includes(p.status)) throw new Error("图标上传失败 HTTP " + p.status + " " + (p.raw||""));
 }
 
 // ---------- 事件 ----------
@@ -294,21 +381,29 @@ $("packBtn").onclick = async () => {
     const sectionKey = plat().section;
     const ext = plat().ext;
 
-    log("1/5 读取仓库现有配置……");
+    log("1/6 读取仓库现有配置……");
     let r = await api("GET", `${API}/repos/${owner}/${repo}/contents/${CONFIG_PATH}?ref=${BRANCH}`, token);
     if(r.status !== 200) throw new Error("获取文件失败 HTTP " + r.status + " " + (r.raw||""));
     const sha = r.data.sha;
     const oldCfg = JSON.parse(atob(r.data.content));
     oldCfg[sectionKey] = Object.assign(oldCfg[sectionKey]||{}, section);
 
-    log("2/5 提交配置到 main 分支……");
+    log("2/6 提交配置到 main 分支……");
     const content = btoa(unescape(encodeURIComponent(JSON.stringify(oldCfg, null, 4))));
     r = await api("PUT", `${API}/repos/${owner}/${repo}/contents/${CONFIG_PATH}`, token,
       { message: "update " + sectionKey + " config: " + section.showName, content, sha, branch: BRANCH });
     if(![200,201].includes(r.status)) throw new Error("提交配置失败 HTTP " + r.status + " " + (r.raw||""));
     log("配置已提交。");
 
-    log("3/5 触发 GitHub Actions 编译……");
+    if(customIcon){
+      log("3/6 上传自定义应用图标……");
+      await uploadIcon(owner, repo, token);
+      log("图标已上传。");
+    }else{
+      log("3/6 未选择图标，沿用仓库默认图标。");
+    }
+
+    log("4/6 触发 GitHub Actions 编译……");
     let before = 0;
     r = await api("GET", `${API}/repos/${owner}/${repo}/actions/runs?per_page=1`, token);
     if(r.status === 200 && r.data.workflow_runs.length) before = r.data.workflow_runs[0].id;
@@ -316,12 +411,12 @@ $("packBtn").onclick = async () => {
     if(![200,204].includes(r.status)) throw new Error("触发编译失败 HTTP " + r.status + " " + (r.raw||""));
     log("编译已触发，等待排队与构建……");
 
-    log("4/5 等待编译完成（通常 2～5 分钟）……");
+    log("5/6 等待编译完成（通常 2～5 分钟）……");
     const runId = await waitNewRun(owner, repo, token, before);
     const conclusion = await waitFinish(owner, repo, token, runId);
     if(conclusion !== "success"){ log("编译未成功，结论：" + conclusion + "。可去 Actions 页面查看报错。"); return; }
 
-    log("5/5 编译成功，正在获取安装包下载地址……");
+    log("6/6 编译成功，正在获取安装包下载地址……");
     r = await api("GET", `${API}/repos/${owner}/${repo}/releases/latest`, token);
     if(r.status !== 200) throw new Error("获取 Release 失败 HTTP " + r.status);
     const pkg = (r.data.assets||[]).find(a => a.name.toLowerCase().endsWith(ext));
@@ -377,6 +472,7 @@ $("copyBtn").onclick = async () => {
 };
 
 fillForm();
+renderIconPreview();
 </script>
 </body>
 </html>

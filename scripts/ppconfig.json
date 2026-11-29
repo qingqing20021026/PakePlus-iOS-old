@@ -162,15 +162,15 @@
     },
     "ios": {
         "name": "nodeseek",
-        "showName": "nodeseek论坛",
+        "showName": "v2ex论坛",
         "version": "1.1.1",
-        "webUrl": "https://www.nodeseek.com/",
-        "id": "com.bcaacbbecdb.pakeplus",
+        "webUrl": "https://www.v2ex.com/",
+        "id": "com.v2ex.2",
         "icon": "./app-icon.png",
         "desc": "Package for personal use only, please do not use for commercial purposes（打包仅限个人使用，请勿传播或商业用途）",
         "pubBody": "Package for personal use only, please do not use for commercial purposes（打包仅限个人使用，请勿传播或商业用途）",
         "isHtml": false,
-        "debug": false,
+        "debug": true,
         "safeArea": "all"
     },
     "android": {

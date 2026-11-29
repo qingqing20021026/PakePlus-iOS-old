@@ -19,6 +19,8 @@
 	<true/>
 	<key>SCREENON</key>
 	<false/>
+	<key>DISABLECACHE</key>
+	<false/>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>

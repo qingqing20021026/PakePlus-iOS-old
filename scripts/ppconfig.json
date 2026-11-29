@@ -162,13 +162,13 @@
     },
     "ios": {
         "name": "iOS 打包",
-        "showName": "打包 iOS 工具",
-        "version": "",
+        "showName": "iOS",
+        "version": "1.1.1",
         "webUrl": "https://qingqing20021026.github.io/PakePlus-iOS/pack.html",
-        "id": "com.iOS.qqq",
+        "id": "com.qing.app",
         "icon": "./app-icon.png",
-        "desc": "Package for personal use only, please do not use for commercial purposesï¼æåä»éä¸ªäººä½¿ç¨ï¼è¯·å¿ä¼ æ­æåä¸ç¨éï¼",
-        "pubBody": "Package for personal use only, please do not use for commercial purposesï¼æåä»éä¸ªäººä½¿ç¨ï¼è¯·å¿ä¼ æ­æåä¸ç¨éï¼",
+        "desc": "Package for personal use only, please do not use for commercial purposesÃ¯Â¼ÂÃ¦ÂÂÃ¥ÂÂÃ¤Â»ÂÃ©ÂÂÃ¤Â¸ÂªÃ¤ÂºÂºÃ¤Â½Â¿Ã§ÂÂ¨Ã¯Â¼ÂÃ¨Â¯Â·Ã¥ÂÂ¿Ã¤Â¼Â Ã¦ÂÂ­Ã¦ÂÂÃ¥ÂÂÃ¤Â¸ÂÃ§ÂÂ¨Ã©ÂÂÃ¯Â¼Â",
+        "pubBody": "Package for personal use only, please do not use for commercial purposesÃ¯Â¼ÂÃ¦ÂÂÃ¥ÂÂÃ¤Â»ÂÃ©ÂÂÃ¤Â¸ÂªÃ¤ÂºÂºÃ¤Â½Â¿Ã§ÂÂ¨Ã¯Â¼ÂÃ¨Â¯Â·Ã¥ÂÂ¿Ã¤Â¼Â Ã¦ÂÂ­Ã¦ÂÂÃ¥ÂÂÃ¤Â¸ÂÃ§ÂÂ¨Ã©ÂÂÃ¯Â¼Â",
         "isHtml": false,
         "debug": false,
         "safeArea": "all"
@@ -185,8 +185,8 @@
         "rounded": true,
         "copyTo": "./app/src/main/res",
         "androidResDir": "./app/src/main/res",
-        "desc": "Package for personal use only, please do not use for commercial purposesï¼æåä»éä¸ªäººä½¿ç¨ï¼è¯·å¿ä¼ æ­æåä¸ç¨éï¼",
-        "pubBody": "Package for personal use only, please do not use for commercial purposesï¼æåä»éä¸ªäººä½¿ç¨ï¼è¯·å¿ä¼ æ­æåä¸ç¨éï¼",
+        "desc": "Package for personal use only, please do not use for commercial purposesÃ¯Â¼ÂÃ¦ÂÂÃ¥ÂÂÃ¤Â»ÂÃ©ÂÂÃ¤Â¸ÂªÃ¤ÂºÂºÃ¤Â½Â¿Ã§ÂÂ¨Ã¯Â¼ÂÃ¨Â¯Â·Ã¥ÂÂ¿Ã¤Â¼Â Ã¦ÂÂ­Ã¦ÂÂÃ¥ÂÂÃ¤Â¸ÂÃ§ÂÂ¨Ã©ÂÂÃ¯Â¼Â",
+        "pubBody": "Package for personal use only, please do not use for commercial purposesÃ¯Â¼ÂÃ¦ÂÂÃ¥ÂÂÃ¤Â»ÂÃ©ÂÂÃ¤Â¸ÂªÃ¤ÂºÂºÃ¤Â½Â¿Ã§ÂÂ¨Ã¯Â¼ÂÃ¨Â¯Â·Ã¥ÂÂ¿Ã¤Â¼Â Ã¦ÂÂ­Ã¦ÂÂÃ¥ÂÂÃ¤Â¸ÂÃ§ÂÂ¨Ã©ÂÂÃ¯Â¼Â",
         "isHtml": false,
         "debug": false,
         "safeArea": "all"

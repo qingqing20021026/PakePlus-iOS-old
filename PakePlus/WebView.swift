@@ -15,6 +15,8 @@ struct WebView: UIViewRepresentable {
     let webUrl: URL
     // is debug
     let debug: Bool
+    // disable web cache (non-persistent data store)
+    let disableCache: Bool
     // on load finished
     let onLoadFinished: (() -> Void)?
     // userAgent
@@ -31,6 +33,13 @@ struct WebView: UIViewRepresentable {
         webConfiguration.allowsAirPlayForMediaPlayback = true
         webConfiguration.allowsPictureInPictureMediaPlayback = true
         webConfiguration.selectionGranularity = .character
+        // 禁用缓存：使用非持久化（内存）数据存储，不写磁盘；并清理一次旧的持久化缓存
+        if disableCache {
+            webConfiguration.websiteDataStore = WKWebsiteDataStore.nonPersistent()
+            let defaultStore = WKWebsiteDataStore.default()
+            let dataTypes = WKWebsiteDataStore.allWebsiteDataTypes()
+            defaultStore.removeData(ofTypes: dataTypes, modifiedSince: Date(timeIntervalSince1970: 0), completionHandler: {})
+        }
         // enable developer extras
         if #available(iOS 16.4, *) {
             webConfiguration.preferences.setValue(true, forKey: "developerExtrasEnabled")

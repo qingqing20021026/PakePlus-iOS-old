@@ -15,6 +15,7 @@ struct ContentView: View {
     let fullScreen = Bundle.main.object(forInfoDictionaryKey: "FULLSCREEN") as? Bool ?? false
     let launchImage = Bundle.main.object(forInfoDictionaryKey: "LAUNCHIMAGE") as? Bool ?? false
     let screenOn = Bundle.main.object(forInfoDictionaryKey: "SCREENON") as? Bool ?? false
+    let disableCache = Bundle.main.object(forInfoDictionaryKey: "DISABLECACHE") as? Bool ?? false
 
     @Environment(\.scenePhase) private var scenePhase
     @State private var isWebLoaded: Bool = false
@@ -26,6 +27,7 @@ struct ContentView: View {
             WebView(
                 webUrl: URL(string: webUrl)!,
                 debug: debug,
+                disableCache: disableCache,
                 onLoadFinished: {
                     isWebLoaded = true
                 }

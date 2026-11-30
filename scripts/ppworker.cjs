@@ -2,6 +2,7 @@ const { execSync } = require('child_process')
 const fs = require('fs-extra')
 const plist = require('plist')
 const path = require('path')
+const sharp = require('sharp')
 const ppconfig = require('./ppconfig.json')
 
 // 统一权限默认值
@@ -354,7 +355,35 @@ const updateInfoPlist = async (
     fs.writeFileSync(infoPlistPath, plist.build(infoPlistData))
 }
 
+// 把图标规范成 1024×1024 正方形（白底居中），避免非正方形 / 非 PNG 导致 Xcode 图标集为空
+const normalizeIcon = async () => {
+    const iconPath = path.join(__dirname, '../app-icon.png')
+    try {
+        if (!fs.existsSync(iconPath)) return
+        const S = 1024
+        const meta = await sharp(iconPath).metadata()
+        const scale = Math.min(S / (meta.width || S), S / (meta.height || S))
+        const w = Math.max(1, Math.round((meta.width || S) * scale))
+        const h = Math.max(1, Math.round((meta.height || S) * scale))
+        const tmp = iconPath + '.tmp.png'
+        await sharp(iconPath)
+            .resize(w, h, { fit: 'fill' })
+            .extend({
+                top: Math.round((S - h) / 2), bottom: Math.round((S - h) / 2),
+                left: Math.round((S - w) / 2), right: Math.round((S - w) / 2),
+                background: { r: 255, g: 255, b: 255, alpha: 1 }
+            })
+            .png()
+            .toFile(tmp)
+        fs.moveSync(tmp, iconPath, { overwrite: true })
+        console.log('✅ 图标已规范为 1024×1024 正方形 PNG')
+    } catch (e) {
+        console.error('⚠️ 图标规范化跳过：', e.message)
+    }
+}
+
 const main = async () => {
+    await normalizeIcon()
     const {
         webview,
         launchImage,

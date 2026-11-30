@@ -44,6 +44,12 @@
   .link{display:inline-block;margin-top:8px;color:var(--blue);font-size:14px;word-break:break-all}
   .hint{font-size:12px;color:var(--sub);line-height:1.7;margin-top:6px}
   .status-pill{font-size:12px;padding:3px 10px;border-radius:999px;background:#eef1f5;color:var(--sub)}
+  .quota-line{display:flex;align-items:center;gap:8px;margin-top:9px;font-size:13px;flex-wrap:wrap}
+  .quota-line .st{font-size:12px;font-weight:600;padding:2px 10px;border-radius:999px;white-space:nowrap}
+  .st-success{background:#e6f4ea;color:#1a7f37}
+  .st-failure{background:#fde8ea;color:#cf222e}
+  .st-running{background:#e7f0fd;color:#1f6feb}
+  .st-cancel{background:#eef1f5;color:#57606a}
   .seg{display:flex;background:#e9edf3;border-radius:13px;padding:4px;gap:4px}
   .seg button{flex:1;padding:10px 6px;font-size:14px;background:transparent;color:var(--sub);border-radius:10px}
   .seg button.on{background:#fff;color:var(--blue);box-shadow:0 1px 3px rgba(16,24,40,.14)}
@@ -239,6 +245,14 @@
         <label>仓库名</label><input type="text" id="repo">
       </div>
     </div>
+  </div>
+
+  <div class="card">
+    <h2>额度与编译监控 <span class="tag">API 配额 / 最近编译</span></h2>
+    <div class="row">
+      <button class="secondary" id="quotaBtn" type="button" style="flex:1">↻ 刷新监控</button>
+    </div>
+    <div id="quotaBox" class="hint">点「刷新监控」查看 GitHub API 剩余配额，以及三个仓库最近一次编译状态。</div>
   </div>
 
   <div class="btns">
@@ -516,9 +530,24 @@ let iconDataUrl = null;
 $("iconFile").onchange = e => {
   const f = e.target.files[0];
   if(!f){ iconDataUrl = null; return; }
-  const fr = new FileReader();
-  fr.onload = () => { iconDataUrl = fr.result; };
-  fr.readAsDataURL(f);
+  const img = new Image();
+  const objUrl = URL.createObjectURL(f);
+  img.onload = () => {
+    try{
+      const S = 1024;
+      const canvas = document.createElement("canvas");
+      canvas.width = S; canvas.height = S;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, S, S);
+      const scale = Math.min(S / img.width, S / img.height);
+      const w = img.width * scale, h = img.height * scale;
+      ctx.drawImage(img, (S - w) / 2, (S - h) / 2, w, h);
+      iconDataUrl = canvas.toDataURL("image/png");
+    }catch(err){ iconDataUrl = null; log("图标处理失败，请换一张清晰图片。"); }
+    URL.revokeObjectURL(objUrl);
+  };
+  img.onerror = () => { iconDataUrl = null; URL.revokeObjectURL(objUrl); log("图标读取失败，请换一张图片。"); };
+  img.src = objUrl;
 };
 $("iconClear").onclick = () => { $("iconFile").value = ""; iconDataUrl = null; };
 
@@ -677,6 +706,70 @@ async function waitFinish(owner, repo, token, runId, timeout=600){
   throw new Error("编译等待超时");
 }
 function sleep(ms){ return new Promise(res => setTimeout(res, ms)); }
+
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+}
+function fmtTime(iso){
+  if(!iso) return "";
+  const d = new Date(iso);
+  return isNaN(d) ? "" : d.toLocaleString();
+}
+function statusOf(run){
+  if(run.status && run.status !== "completed") return ["进行中", "st-running"];
+  switch(run.conclusion){
+    case "success": return ["成功", "st-success"];
+    case "failure": return ["失败", "st-failure"];
+    case "cancelled": return ["已取消", "st-cancel"];
+    case "timed_out": return ["超时", "st-failure"];
+    default: return [run.conclusion || "—", "st-cancel"];
+  }
+}
+
+async function loadQuota(){
+  const token = $("token").value.trim();
+  const owner = $("owner").value.trim();
+  const box = $("quotaBox");
+  if(!token){ box.innerHTML = '<div>请先填写令牌，再刷新监控。</div>'; return; }
+  box.innerHTML = "正在获取额度与编译状态……";
+  const lines = [];
+
+  // GitHub API 速率配额
+  try{
+    const r = await api("GET", `${API}/rate_limit`, token);
+    if(r.status === 200 && r.data && r.data.resources && r.data.resources.core){
+      const c = r.data.resources.core;
+      const pct = c.limit ? Math.round(c.remaining / c.limit * 100) : 0;
+      const mins = Math.max(0, Math.round((c.reset * 1000 - Date.now()) / 60000));
+      lines.push(`<div class="quota-line">API 配额：剩余 <b>${c.remaining}/${c.limit}</b>（${pct}%），约 ${mins} 分钟后重置</div>`);
+    } else {
+      lines.push(`<div class="quota-line">API 配额：获取失败（HTTP ${r.status}）</div>`);
+    }
+  }catch(e){
+    lines.push(`<div class="quota-line">API 配额：获取失败 ${escapeHtml(e.message)}</div>`);
+  }
+
+  // 三个仓库最近一次编译
+  const labels = { ios: "iOS·IPA", android: "安卓·APK", desktop: "桌面端" };
+  for(const key of Object.keys(PLATFORMS)){
+    const p = PLATFORMS[key];
+    try{
+      const r = await api("GET", `${API}/repos/${owner}/${p.repo}/actions/runs?per_page=1`, token);
+      if(r.status === 200 && r.data && r.data.workflow_runs && r.data.workflow_runs.length){
+        const run = r.data.workflow_runs[0];
+        const [label, cls] = statusOf(run);
+        lines.push(`<div class="quota-line"><span>${escapeHtml(labels[key])}（${escapeHtml(p.repo)}）</span>` +
+          `<span class="st ${cls}">${label}</span><span class="hint">${escapeHtml(fmtTime(run.created_at))}</span></div>`);
+      } else {
+        lines.push(`<div class="quota-line">${escapeHtml(labels[key])}（${escapeHtml(p.repo)}）：暂无编译记录</div>`);
+      }
+    }catch(e){
+      lines.push(`<div class="quota-line">${escapeHtml(labels[key])}：获取失败 ${escapeHtml(e.message)}</div>`);
+    }
+  }
+  box.innerHTML = lines.join("");
+}
+$("quotaBtn").onclick = loadQuota;
 
 function log(msg){
   const el = $("log");

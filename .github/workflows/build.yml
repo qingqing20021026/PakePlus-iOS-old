@@ -42,6 +42,8 @@ jobs:
               run: |
                   echo "Installing appicon tool..."
                   brew install Nonchalant/appicon/appicon
+                  echo "Normalizing icon to PNG..."
+                  sips -s format png app-icon.png --out app-icon.png
                   echo "Generating AppIcon..."
                   appicon app-icon.png --output-path ./PakePlus/Assets.xcassets/AppIcon.appiconset
 

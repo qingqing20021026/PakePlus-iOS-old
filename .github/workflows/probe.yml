@@ -2,6 +2,6 @@ name: probe-macos
 on: workflow_dispatch
 jobs:
   probe:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     steps:
-      - run: echo probe-ok
+      - run: echo probe-intel-ok

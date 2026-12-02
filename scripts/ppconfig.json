@@ -107,7 +107,7 @@
         "endPwdTitle": "",
         "endPwdTip": "",
         "endPwdError": "",
-        "pwdStyle": "glass",
+        "pwdStyle": "flat",
         "pwdTheme": "dark",
         "safeArea": {
             "top": 0,
@@ -202,13 +202,21 @@
             "place": "",
             "tip": "",
             "error": "",
-            "style": "glass",
+            "style": "flat",
             "theme": "dark"
         },
         "window": {
             "width": 800,
             "height": 600,
             "resizable": true
+        },
+        "targets": {
+            "build_windows_x86_64": true,
+            "build_windows_aarch64": false,
+            "build_macos_aarch64": false,
+            "build_macos_x86_64": false,
+            "build_linux_x86_64": false,
+            "build_linux_aarch64": false
         }
     },
     "android": {

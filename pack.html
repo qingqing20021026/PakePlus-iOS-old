@@ -259,6 +259,8 @@
     <button class="secondary" id="readBtn">从仓库读取当前配置</button>
     <button class="primary" id="packBtn">保存配置并云端打包</button>
     <button class="ghost" id="releasesBtn">打开 Releases 下载页</button>
+    <button class="ghost" id="resumeBtn" style="display:none">继续等待上次任务</button>
+    <button class="ghost" id="cancelBtn" style="display:none">取消当前排队任务</button>
   </div>
 
   <div class="card">
@@ -642,24 +644,51 @@ $("packBtn").onclick = async () => {
       log("3/6 未选择新图标，沿用现有图标。");
     }
 
-    log("4/6 触发 GitHub Actions 编译……");
-    let before = 0;
-    r = await api("GET", `${API}/repos/${owner}/${repo}/actions/runs?per_page=1`, token);
-    if(r.status === 200 && r.data.workflow_runs.length) before = r.data.workflow_runs[0].id;
-
-    const dispatchBody = { ref: BRANCH };
-    if(isDesktop()){
-      dispatchBody.inputs = {};
-      Object.keys(targets).forEach(k => { dispatchBody.inputs[k] = targets[k] ? "true" : "false"; });
+    log("4/6 检查是否已有排队 / 编译中的任务……");
+    let runId = 0;
+    const active = await findActiveRun(owner, repo, token);
+    if(active){
+      const phase = (active.status === "queued" || active.status === "waiting") ? "排队" : "编译";
+      const keep = confirm("仓库里已有一个" + phase + "中的任务（" + fmtTime(active.created_at) + " 提交）。\n\n" +
+        "【确定】= 继续等这个任务，不重复提交（推荐）\n【取消】= 取消它，按本次配置重新打包");
+      if(keep){
+        runId = active.id;
+        log("沿用已有任务 #" + active.id + "，继续等结果。");
+      }else{
+        log("正在取消旧任务……");
+        await cancelRun(owner, repo, token, active.id);
+        await sleep(2000);
+      }
     }
-    r = await api("POST", `${API}/repos/${owner}/${repo}/actions/workflows/${WORKFLOW}/dispatches`, token, dispatchBody);
-    if(![200,204].includes(r.status)) throw new Error("触发编译失败 HTTP " + r.status + " " + (r.raw||""));
-    log("编译已触发，等待排队与构建……");
+    if(!runId){
+      log("正在触发 GitHub Actions 编译……");
+      let beforeMax = 0;
+      r = await api("GET", `${API}/repos/${owner}/${repo}/actions/workflows/${WORKFLOW}/runs?per_page=5`, token);
+      if(r.status === 200 && r.data && r.data.workflow_runs && r.data.workflow_runs.length){
+        beforeMax = Math.max.apply(null, r.data.workflow_runs.map(x => x.id));
+      }
+      const dispatchBody = { ref: BRANCH };
+      if(isDesktop()){
+        dispatchBody.inputs = {};
+        Object.keys(targets).forEach(k => { dispatchBody.inputs[k] = targets[k] ? "true" : "false"; });
+      }
+      r = await api("POST", `${API}/repos/${owner}/${repo}/actions/workflows/${WORKFLOW}/dispatches`, token, dispatchBody);
+      if(![200,204].includes(r.status)) throw new Error("触发编译失败 HTTP " + r.status + " " + (r.raw||""));
+      log("编译已触发，正在等 GitHub 分配编译机……");
+      runId = await waitNewRun(owner, repo, token, beforeMax);
+    }
 
-    log("5/6 等待编译完成（通常 2～6 分钟）……");
-    const runId = await waitNewRun(owner, repo, token, before);
+    rememberActive({ owner: owner, repo: repo, platform: platform, runId: runId, created: Date.now() });
+    $("cancelBtn").style.display = "inline-block";
+    log("5/6 等待编译完成……");
     const conclusion = await waitFinish(owner, repo, token, runId);
-    if(conclusion !== "success"){ log("编译未成功，结论：" + conclusion + "。可去 Actions 页面查看报错。"); return; }
+    $("cancelBtn").style.display = "none";
+    clearActive();
+    if(conclusion !== "success"){
+      log("编译未成功，结论：" + conclusion + "。可去 Actions 页面查看报错。");
+      if(conclusion === "failure") log("提示：若是排队太久（GitHub 约 15 分钟没分到机器会自动取消），过几分钟再点一次打包即可。");
+      return;
+    }
 
     log("6/6 编译成功，正在获取安装包下载地址……");
     r = await api("GET", `${API}/repos/${owner}/${repo}/releases/latest`, token);
@@ -678,32 +707,67 @@ $("packBtn").onclick = async () => {
     log("出错：" + e.message);
   }finally{
     $("packBtn").disabled = false;
+    $("cancelBtn").style.display = "none";
   }
 };
 
-async function waitNewRun(owner, repo, token, beforeId, timeout=180){
+const RUN_KEY = "pakeplus_active_run";
+function rememberActive(obj){ try{ localStorage.setItem(RUN_KEY, JSON.stringify(obj)); }catch(e){} }
+function clearActive(){ try{ localStorage.removeItem(RUN_KEY); }catch(e){} }
+function loadActive(){ try{ return JSON.parse(localStorage.getItem(RUN_KEY)); }catch(e){ return null; } }
+
+async function findActiveRun(owner, repo, token){
+  const r = await api("GET", `${API}/repos/${owner}/${repo}/actions/workflows/${WORKFLOW}/runs?per_page=10`, token);
+  if(r.status !== 200 || !r.data || !r.data.workflow_runs) return null;
+  return r.data.workflow_runs.find(x => x.status !== "completed") || null;
+}
+async function cancelRun(owner, repo, token, runId){
+  const r = await api("POST", `${API}/repos/${owner}/${repo}/actions/runs/${runId}/cancel`, token);
+  return [200,202,409].includes(r.status);
+}
+
+async function waitNewRun(owner, repo, token, beforeMaxId, timeout=180){
   const deadline = Date.now() + timeout*1000;
   while(Date.now() < deadline){
-    const r = await api("GET", `${API}/repos/${owner}/${repo}/actions/runs?per_page=1`, token);
-    if(r.status === 200 && r.data.workflow_runs.length){
+    const r = await api("GET", `${API}/repos/${owner}/${repo}/actions/workflows/${WORKFLOW}/runs?per_page=5`, token);
+    if(r.status === 200 && r.data && r.data.workflow_runs && r.data.workflow_runs.length){
       const run = r.data.workflow_runs[0];
-      if(run.id !== beforeId) return run.id;
+      if(run.id !== beforeMaxId) return run.id;
     }
     await sleep(5000);
   }
-  throw new Error("等待新编译任务超时");
+  throw new Error("没等到新的编译任务，可能触发失败，请稍后再点一次打包");
 }
-async function waitFinish(owner, repo, token, runId, timeout=600){
-  const deadline = Date.now() + timeout*1000;
-  while(Date.now() < deadline){
-    const r = await api("GET", `${API}/repos/${owner}/${repo}/actions/runs/${runId}`, token);
-    if(r.status === 200){
-      if(r.data.status === "completed") return r.data.conclusion;
-      log("  状态：" + r.data.status + " ……");
+
+async function waitFinish(owner, repo, token, runId, onProgress){
+  const start = Date.now();
+  let lastPhase = "", lastMin = -1;
+  while(true){
+    const elapsed = (Date.now() - start) / 1000;
+    if(elapsed > 3600) throw new Error("已等待 60 分钟仍未结束，请稍后在监控里查看");
+    let d = null;
+    try{
+      const r = await api("GET", `${API}/repos/${owner}/${repo}/actions/runs/${runId}`, token);
+      if(r.status === 200) d = r.data;
+    }catch(e){}
+    if(d){
+      if(d.status === "completed") return d.conclusion;
+      const mins = Math.floor(elapsed / 60);
+      const phase = (d.status === "queued" || d.status === "waiting") ? "queued" : "running";
+      if(phase !== lastPhase){
+        lastPhase = phase; lastMin = -1;
+        log(phase === "queued"
+          ? "⏳ 任务已提交，正在等 GitHub 分配 Mac 编译机（空闲机紧张时可能要等十几分钟）……"
+          : "🔨 已拿到编译机，正在编译……");
+      }
+      if(mins !== lastMin){
+        lastMin = mins;
+        if(onProgress) onProgress(phase, mins);
+        log(`  已等 ${mins} 分钟（${phase === "queued" ? "排队中" : "编译中"}）`);
+      }
     }
-    await sleep(8000);
+    await sleep(10000);
   }
-  throw new Error("编译等待超时");
 }
 function sleep(ms){ return new Promise(res => setTimeout(res, ms)); }
 
@@ -770,6 +834,52 @@ async function loadQuota(){
   box.innerHTML = lines.join("");
 }
 $("quotaBtn").onclick = loadQuota;
+
+$("cancelBtn").onclick = async () => {
+  const a = loadActive();
+  if(!a){ $("cancelBtn").style.display = "none"; return; }
+  const token = $("token").value.trim();
+  if(!token){ alert("请先填写令牌"); return; }
+  if(!confirm("确定取消当前排队 / 编译中的任务？")) return;
+  const ok = await cancelRun(a.owner, a.repo, token, a.runId);
+  log(ok ? "已请求取消任务 #" + a.runId : "取消失败，任务可能已经结束");
+  clearActive();
+  $("cancelBtn").style.display = "none";
+};
+
+$("resumeBtn").onclick = async () => {
+  const a = loadActive();
+  if(!a){ $("resumeBtn").style.display = "none"; return; }
+  const token = $("token").value.trim();
+  if(!token){ alert("请先填写令牌"); return; }
+  $("resumeBtn").style.display = "none";
+  log("===== 继续查看上次任务 #" + a.runId + " =====");
+  try{
+    const c = await waitFinish(a.owner, a.repo, token, a.runId);
+    clearActive();
+    if(c !== "success"){ log("任务结论：" + c + "。可点打包重新来一次。"); return; }
+    const p = PLATFORMS[a.platform] || PLATFORMS.ios;
+    const r = await api("GET", `${API}/repos/${a.owner}/${a.repo}/releases/latest`, token);
+    if(r.status === 200 && r.data.assets){
+      const assets = r.data.assets;
+      let pkg = p.ext ? assets.find(x => x.name.toLowerCase().endsWith(p.ext)) : assets[0];
+      if(pkg){ showResult(pkg); log("安装包已生成：" + pkg.name); }
+    }
+    log("===== 全部完成 =====");
+  }catch(e){
+    log("出错：" + e.message);
+  }
+};
+
+(function initActive(){
+  const a = loadActive();
+  if(!a){ return; }
+  if(Date.now() - (a.created || 0) > 6 * 3600 * 1000){ clearActive(); return; }
+  $("resumeBtn").style.display = "inline-block";
+  const nm = (PLATFORMS[a.platform] || {}).repo || a.repo;
+  log("检测到上次未完成的任务（" + nm + " #" + a.runId + "），可点「继续等待上次任务」接着看结果。");
+})();
+
 
 function log(msg){
   const el = $("log");

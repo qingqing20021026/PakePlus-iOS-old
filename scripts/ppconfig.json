@@ -162,7 +162,7 @@
         "clearCache": true
     },
     "ios": {
-        "name": "app1",
+        "name": "zhuanhuan",
         "showName": "节点订阅转换",
         "version": "1.1.2",
         "webUrl": "https://acl4ssr-sub.github.io/",

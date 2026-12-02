@@ -164,7 +164,7 @@
     "ios": {
         "name": "appyao",
         "showName": "华润赢",
-        "version": "1.1.1",
+        "version": "1.1.2",
         "webUrl": "https://huarun.win/",
         "id": "com.asd.app",
         "icon": "./app-icon.png",
@@ -180,10 +180,10 @@
             "camera": false,
             "microphone": false,
             "photos": false,
-            "storage": false,
+            "storage": true,
             "notification": false,
             "contacts": false,
-            "calendar": false,
+            "calendar": true,
             "bluetooth": false,
             "sensors": false,
             "phone": false,
@@ -191,7 +191,7 @@
             "overlay": true,
             "disableCache": false
         },
-        "externalLink": "app",
+        "externalLink": "browser",
         "lock": {
             "enabled": false,
             "mode": "forever",

@@ -107,7 +107,7 @@
         "endPwdTitle": "",
         "endPwdTip": "",
         "endPwdError": "",
-        "pwdStyle": "flat",
+        "pwdStyle": "glass",
         "pwdTheme": "dark",
         "safeArea": {
             "top": 0,
@@ -202,7 +202,7 @@
             "place": "",
             "tip": "",
             "error": "",
-            "style": "flat",
+            "style": "glass",
             "theme": "dark"
         },
         "window": {

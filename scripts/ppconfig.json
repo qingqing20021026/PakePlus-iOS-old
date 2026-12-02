@@ -159,10 +159,10 @@
             "setSupportZoom": false,
             "clearCache": false
         },
-        "clearCache": true
+        "clearCache": false
     },
     "ios": {
-        "name": "myqqa",
+        "name": "appyao",
         "showName": "华润赢",
         "version": "1.1.1",
         "webUrl": "https://huarun.win/",
@@ -189,9 +189,9 @@
             "phone": false,
             "backgroundAudio": false,
             "overlay": true,
-            "disableCache": true
+            "disableCache": false
         },
-        "externalLink": "browser",
+        "externalLink": "app",
         "lock": {
             "enabled": false,
             "mode": "forever",

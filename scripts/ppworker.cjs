@@ -127,25 +127,6 @@ const updateContentView = async (safeArea) => {
     }
 }
 
-const updateWebEnv = async (webview) => {
-    // update debug
-    const webViewPath = path.join(__dirname, '../PakePlus/WebView.swift')
-    let content = await fs.readFile(webViewPath, 'utf8')
-    content = content.replace(/let debug = false/, `let debug = ${debug}`)
-
-    // update userAgent
-    const { userAgent } = webview
-    if (userAgent) {
-        content = content.replace(
-            `// webView.customUserAgent = ""`,
-            `webView.customUserAgent = "${userAgent}"`
-        )
-    }
-
-    await fs.writeFile(webViewPath, content)
-    console.log(`✅ Updated debug to: ${debug}`)
-}
-
 // set github env
 const setGithubEnv = (name, version, pubBody, isHtml) => {
     console.log('setGithubEnv......')
@@ -156,16 +137,20 @@ const setGithubEnv = (name, version, pubBody, isHtml) => {
     }
     try {
         const entries = {
-            NAME: name,
-            VERSION: version,
-            PUBBODY: pubBody,
-            ISHTML: isHtml,
+            NAME: name || 'app',
+            VERSION: version || '1.0.0',
+            ISHTML: isHtml ? 'true' : 'false',
         }
         for (const [key, value] of Object.entries(entries)) {
             if (value !== undefined) {
-                fs.appendFileSync(envPath, `${key}=${value}\n`)
+                fs.appendFileSync(envPath, `${key}=${String(value)}\n`)
             }
         }
+        // 多行内容必须用 heredoc 写法，否则换行/引号会让 GITHUB_ENV 解析失败
+        const safeBody = String(pubBody || '').replace(/\r/g, '')
+        fs.appendFileSync(envPath, `PUBBODY<<__PP_EOF__\n${safeBody}\n__PP_EOF__\n`)
+        // 同时把发布说明写到仓库根，供 workflow 的 body_path 读取
+        fs.writeFileSync(path.join(__dirname, '../public-body.md'), String(pubBody || ''))
         console.log('✅ Environment variables written to GITHUB_ENV')
         console.log(fs.readFileSync(envPath, 'utf-8'))
     } catch (err) {
@@ -192,6 +177,9 @@ const updatePPPwdHtml = (
     const indexHtmlPath = path.join(__dirname, './www/pppwd.html')
     const indexHtml = fs.readFileSync(indexHtmlPath, 'utf-8')
     const targetUrl = isHtml ? './index.html' : webUrl
+    if (!indexHtml.includes('https://pakeplus.com/')) {
+        console.warn('⚠ pppwd.html 里没找到 https://pakeplus.com/ 占位符，密码锁页面可能指向默认地址')
+    }
     const newIndexHtml = indexHtml
         .replaceAll('startMethod', startMethod)
         .replaceAll('startPwd', startPwd || '123456')
@@ -295,14 +283,16 @@ const updateInfoPlist = async (
     } else {
         infoPlistData.WEBURL = webUrl
         // remove index.html
-        fs.unlinkSync(path.join(__dirname, '../PakePlus/index.html'))
+        const indexHtmlPath2 = path.join(__dirname, '../PakePlus/index.html')
+        if (fs.existsSync(indexHtmlPath2)) fs.unlinkSync(indexHtmlPath2)
     }
     // update debug
     if (debug) {
         infoPlistData.DEBUG = debug
     } else {
         // remove vConsole.js
-        fs.unlinkSync(path.join(__dirname, '../PakePlus/vConsole.js'))
+        const vConsolePath = path.join(__dirname, '../PakePlus/vConsole.js')
+        if (fs.existsSync(vConsolePath)) fs.unlinkSync(vConsolePath)
     }
     // update userAgent
     if (userAgent) {
@@ -470,5 +460,6 @@ const main = async () => {
         console.log('🚀 worker end')
     } catch (error) {
         console.error('❌ Worker Error:', error)
+        process.exitCode = 1
     }
 })()

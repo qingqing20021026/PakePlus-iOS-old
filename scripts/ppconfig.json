@@ -162,7 +162,7 @@
         "clearCache": true
     },
     "ios": {
-        "name": "deepseek2",
+        "name": "deepsee",
         "showName": "DeepSeek API",
         "version": "1.1.1",
         "webUrl": "https://sugaitu.com/v1",
